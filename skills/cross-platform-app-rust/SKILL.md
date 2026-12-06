@@ -191,9 +191,13 @@ Open http://localhost:8080. `dist/` is the whole site; upload it to any static h
 Android (phone or emulator that `adb devices` lists):
 
 ```
+./android.sh --install           # phone (arm64): builds, installs, starts; Windows PowerShell: .\android.ps1 -Install
 ./android.sh x86_64 --install     # emulator; Windows PowerShell: .\android.ps1 -Abi x86_64 -Install
-./android.sh                      # phones (arm64): target/android/<crate>.apk
+./android.sh                      # APK only (arm64): target/android/<crate>.apk
 ```
+
+`adb` comes from the SDK's `platform-tools` folder: put it on PATH. With more than one device
+attached, pick one with `ANDROID_SERIAL=<serial from adb devices>` before the script.
 
 iOS (on a Mac):
 

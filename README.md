@@ -1,7 +1,7 @@
 # DrawnUI Skills
 
 <p align="center">
-  <img src="assets/hero-habit-tracker.webp" width="100%" alt="Prompt 'build me a habit tracker for desktop, phone and web' and the resulting Rust app: progress ring, week strip, habit cards with streaks, a hovered card and a New habit button, shown in a desktop window, a browser and a phone">
+  <img src="assets/hero-habit-tracker.webp" width="100%" alt="Prompt 'build me a habit tracker for desktop, phone and web' and the resulting Rust app: progress ring, week strip, habit cards with streaks, a hovered card and a New habit button, shown in a desktop window, a browser and on an Android phone">
 </p>
 <p align="center">
   <img src="assets/hero-drawn-controls.webp" width="50%" alt="Drawn ring card inside a plain Vite React page: hover on the button, three taps fill the ring to 30%">
