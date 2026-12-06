@@ -1,6 +1,6 @@
 ---
 name: cross-platform-app
-description: Build a new cross-platform app from one codebase - desktop (Windows, macOS, Linux), mobile (Android, iOS) and web - with a custom, animated UI that looks the same on every platform, drawn with Skia by DrawnUI. Picks the language with the user (Rust, C# / .NET, or React / TypeScript for the web) or detects it from the project, then hands off to the setup skill for that language. Use when someone asks for a cross-platform app, a desktop and mobile app, one codebase for all platforms, an app for Windows, Mac, Linux, Android, iOS and the browser, a custom-designed or animated UI, or a pixel-identical app on every OS.
+description: Build a new cross-platform app from one codebase - desktop (Windows, macOS, Linux), mobile (Android, iOS) and web - with a custom, animated UI that looks the same on every platform, drawn with Skia by DrawnUI. Picks the language (Rust, C# / .NET, or React / TypeScript for the web) from the project or the request, Rust when nothing says otherwise, then hands off to the setup skill for that language. Use when someone asks for a cross-platform app, a desktop and mobile app, one codebase for all platforms, an app for Windows, Mac, Linux, Android, iOS and the browser, a custom-designed or animated UI, or a pixel-identical app on every OS.
 license: MIT
 ---
 
@@ -21,10 +21,17 @@ Detect first, in the folder the user works in:
 | `Cargo.toml` | Rust | `cross-platform-app-rust` |
 | `*.csproj`, `*.sln`, `*.slnx` | C# / .NET | `cross-platform-app-dotnet` |
 | `package.json` with `react` | React / TypeScript | `cross-platform-app-react` |
-| empty folder, nothing above | ask | |
+| empty folder, nothing above | from the request, see below | |
 
-When the user already named a language, take it and skip the question. Otherwise ask once, offering
-the three in this order, one line each:
+Then go on without asking, also in an empty folder: the user asked for an app, so build it.
+
+- The request names a language or stack (Rust, C#, .NET, MAUI, WPF, Blazor, React, TypeScript,
+  npm): take it.
+- The request asks for a web app or a website only: React.
+- Anything else, including "desktop, phone and web": Rust.
+
+Say in one line at the start which language you took and why, and in the final message that the
+same app can be made in the other two, one line each:
 
 1. **Rust**: one native app per platform from one crate: Windows, macOS, Linux, Android, iOS and the
    web. Small binaries, nothing to install for people who use the app.
