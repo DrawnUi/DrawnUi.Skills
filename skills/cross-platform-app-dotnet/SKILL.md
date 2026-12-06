@@ -255,6 +255,33 @@ public static class Store
 Load once when the screen is built (`_saved = Store.Load();`) and call `Store.Save(_saved)` after
 each change. Add each type you save to the `[JsonSerializable]` list.
 
+Blazor WebAssembly and pure WebAssembly: files in the browser live in memory and are gone on
+reload. Keep the same `Saved` and `StoreJson`, and let `Store` use the page's `localStorage` (per
+site, about 5 MB); both web templates already set `AllowUnsafeBlocks`, which `[JSImport]` needs:
+
+```csharp
+using System.Runtime.InteropServices.JavaScript;
+
+public static partial class Store
+{
+    const string Key = "notes";
+
+    public static Saved Load()
+    {
+        try { return JsonSerializer.Deserialize(GetItem(Key) ?? "{}", StoreJson.Default.Saved) ?? new(); }
+        catch (Exception e) when (e is JsonException or JSException) { return new(); }
+    }
+
+    public static void Save(Saved data) => SetItem(Key, JsonSerializer.Serialize(data, StoreJson.Default.Saved));
+
+    [JSImport("globalThis.localStorage.getItem")]
+    private static partial string GetItem(string key);
+
+    [JSImport("globalThis.localStorage.setItem")]
+    private static partial void SetItem(string key, string value);
+}
+```
+
 ## Next
 
 - `drawnui-fluent`: C# composition, bindings (`ObserveProperty`), animations, gradients, shadows.
