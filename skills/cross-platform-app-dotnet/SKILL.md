@@ -176,6 +176,9 @@ Rules from `drawnui-fluent`: build controls inline in `Children`, keep reference
 shows no text of its own (a switch, a slider, an icon button) gets `AccessibilityLabel` saying what
 it controls, never its role.
 
+Text fields (`SkiaEditor`) come with a light gray field fill. On a dark design set
+`BackgroundColor` to the field color or `Colors.Transparent`.
+
 ## 5. Build and run
 
 First `dotnet build` per head (restores the packages). Then:
