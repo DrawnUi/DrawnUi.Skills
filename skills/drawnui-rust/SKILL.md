@@ -31,7 +31,7 @@ browser need no `[patch]`.
 ```toml
 [dependencies]
 # The newest 1.x; `cargo update` moves a project to a newer one.
-drawnui = "1.7"
+drawnui = "1.8"
 
 [profile.release]
 lto = "thin"
@@ -164,15 +164,6 @@ to show panics and engine warnings. Canvas CSS: `width: 100vw; height: 100vh; he
 them on an iPhone), `display: block`,
 `touch-action: none`. Load large fallback fonts (emoji) through the font fallback so they never
 delay the first frame (see Emoji and symbols).
-
-**Saving a file the app made (export) on the web.** Desktop and Android browsers download a
-`blob:` link with a `download` name (`a.click()`), with their own download notice. iPhone and iPad
-Safari do not: an image blob opens in a tab, and an `application/octet-stream` blob is dropped with
-no download and no message, even inside the tap. There, hand the file to the share sheet,
-`navigator.share({ files: [new File([bytes], name, { type })] })` when `navigator.canShare({ files })`:
-the visitor picks Save to Files or Save Image. A tap on a drawn button runs the app's handler inside
-the browser's `touchend`, so the share call counts as started by the tap. Show no "downloaded"
-toast of your own after the share sheet: the sheet is the acknowledgement.
 
 ## Hot reload in the browser (feature `hot-reload`)
 
@@ -533,6 +524,128 @@ time, the rows next to the screen first, so a fast scroll finds them ready; far 
 sizes when the list rests. `measure_budget` caps that work per frame (4 ms by default);
 `MeasureBudget::Items(0)` measures only what comes on screen.
 
+## Templated lists (ItemsSource and ItemTemplate)
+
+A list shows the app's own data: `.items(count, template, bind)` on a layout (DrawnUI
+`ItemsSource` + `ItemTemplate`). `count` reads how many items the app has, `template` builds one
+row and returns it with the handles of what changes in it, and `bind` shows item `index` in a row.
+With `RecyclingTemplate::Enabled` only the rows on screen (and a few ahead) exist; scrolled-off
+rows are bound to new items. The data stays in the app state; the list only reads it.
+
+```rust
+#[derive(Default)]
+struct App {
+    names: Vec<String>,
+    shown: Vec<usize>,
+    query: String,
+    list: Handle<SkiaLayout>,
+    search: Handle<SkiaEditor>,
+    submitted: Option<String>,
+}
+
+fn next_page(from: usize) -> Vec<String> {
+    (from..from + 30).map(|i| format!("Contact {i}")).collect()
+}
+
+/// What one row is made of: built once per view, reused for every item it shows.
+struct Row {
+    title: Handle<SkiaLabel>,
+    subtitle: Handle<SkiaLabel>,
+}
+
+fn row() -> (Build<SkiaLayout>, Row) {
+    let (mut title, mut subtitle) = (Handle::default(), Handle::default());
+    let view = SkiaLayout::column().fill_x().padding((16, 10)).spacing(2).background_color(Color::from_rgb(30, 32, 40)).children((
+        SkiaLabel::new("").font_size(16).text_color(Color::WHITE).assign(&mut title),
+        SkiaLabel::new("").font_size(13).text_color(Color::from_rgb(150, 156, 170)).assign(&mut subtitle),
+    ));
+    (view, Row { title, subtitle })
+}
+
+/// Shows item `index` in a view the list hands over (a new one or a recycled one).
+fn bind_row(row: &Row, app: &App, index: usize, cx: &mut Cx) {
+    let name = &app.names[app.shown[index]];
+    if let Some(mut l) = cx.get_mut(row.title) {
+        l.set_text(name.clone());
+    }
+    if let Some(mut l) = cx.get_mut(row.subtitle) {
+        l.set_text(format!("Item {}", app.shown[index] + 1));
+    }
+}
+
+/// The list: a scroll that asks for the next page near its end, around a recycled column.
+fn list_for(app: &mut App) -> Build<SkiaScroll> {
+    SkiaScroll::new()
+        .fill()
+        .load_more_offset(600)
+        .on_load_more(|_me, app: &mut App, cx| {
+            let at = app.names.len();
+            app.names.extend(next_page(at));
+            refilter(app, cx);
+        })
+        .content(
+            SkiaLayout::column()
+                .spacing(1)
+                .recycling_template(RecyclingTemplate::Enabled)
+                .assign(&mut app.list)
+                .items(|app: &App| app.shown.len(), row, bind_row),
+        )
+}
+```
+
+When the data changes, tell the list what changed (DrawnUI `ObservableCollection` events), and
+it binds and measures only that: `cx.items_inserted(list, index, count)` (a page appended),
+`cx.items_removed(list, index, count)`, `cx.items_changed(list, index)` (one item's data),
+`cx.items_moved(list, from, to)`, and `cx.items_reset(list)` when everything changed (a new
+filter or sort). Rows of one height: `.measure_items_strategy(MeasuringStrategy::MeasureFirst)`
+measures the first and uses its height for all; rows of different heights keep the default
+`MeasureVisible`. `split(n)` on a column lays the items out in `n` columns. For the next page,
+`on_load_more` on the scroll fires `load_more_offset` points from the end (see "Loading the next
+page of a list"). This example runs as `drawnui/tests/skill_list_and_editor.rs` in the repository.
+
+## Text fields (SkiaEditor)
+
+`SkiaEditor::new()` is a single-line field that fills the width, with 12 x 8 points of padding
+inside. It is styled by its own properties, so it fits a dark design:
+
+```rust
+fn search_field() -> Build<SkiaEditor> {
+    SkiaEditor::new()
+        .placeholder_text("Search contacts")
+        .placeholder_color(Color::from_rgb(120, 126, 140))
+        .text_color(Color::WHITE)
+        .font_size(16)
+        .background_color(Color::from_rgb(40, 43, 54))
+        .corner_radius(10)
+        .stroke_color(Color::from_rgb(70, 74, 90))
+        .stroke_width(1)
+        .cursor_color(Color::from_rgb(110, 160, 255))
+        .accessibility_label("Search contacts")
+        .on_text_changed(|_me, app: &mut App, cx, text| {
+            app.query = text.to_lowercase();
+            refilter(app, cx);
+        })
+        .on_text_submitted(|_me, app: &mut App, _cx, text| app.submitted = Some(text.to_owned()))
+}
+
+/// The rows to show changed as a whole (a new filter): the list starts over from the new count.
+fn refilter(app: &mut App, cx: &mut Cx) {
+    app.shown = (0..app.names.len()).filter(|&i| app.names[i].to_lowercase().contains(&app.query)).collect();
+    cx.items_reset(app.list);
+}
+```
+
+- Text: `.text(..)` sets it, `me.set_text(..)` changes it later; `on_text_changed` gets every edit,
+  `on_text_submitted` gets Enter (single line) or the keyboard's Send.
+- Focus: `.is_focused(true)` focuses the field once it shows; at run time `cx.focus(Some(id))`
+  and `editor.is_focused()`.
+- Multiline: `.max_lines(5)` is five lines high, `.max_lines(-1).auto_height(true)` grows with
+  its lines; `.return_type(ReturnType::Send)` makes Enter submit a multiline field.
+- Passwords: `.is_password(true)` shows bullets; `.max_length(n)` caps the characters.
+- Soft keyboards: `.keyboard_type(KeyboardType::Numeric)` (also Decimal, Phone, Email).
+- Inside a styled shape of your own (a search bar with an icon), give the editor `.padding(0)`
+  and let the shape pad it, and size it by its line rather than a fixed height.
+
 ## Scrolling from code
 
 `cx.scroll_to(scroll, x, y, ms)` goes to a viewport offset (animated when `ms` > 0);
@@ -647,6 +760,15 @@ a removed control is skipped, and a burst of calls before that frame wakes the l
 once per new piece of data: every call is a frame, and nothing is drawn while no data comes.
 In the browser there is no other thread: the page script that hands data to the app (an exported
 function) calls the `requestFrame` that `DrawnUi.start` returns, after `invalidate`.
+
+Keep the UI thread free to answer the system. A worker that shares a lock with the UI thread
+holds it only to copy data, never across a system call: calls on the app's window from another
+thread (`ShowWindow`, `FlashWindowEx`, `SetForegroundWindow`, `SetWindowPos` on Windows) send a
+message the UI thread must answer, and UI Automation calls can wait on other windows. Ask the
+UI thread for window changes instead (a flag in the shared slot plus `waker.invalidate`, then act
+in the next frame), or use the asynchronous form (`ShowWindowAsync`). Code on the UI thread (a
+`cx.after` tick, an observer) takes only locks no worker keeps across such calls; with that, a
+hidden, minimized or covered window keeps answering.
 
 ## Textures from outside Skia (camera, video)
 
@@ -910,8 +1032,11 @@ app (return false) so it keeps a way out to its toolbar.
 
 Headless tests of an app with a running game loop: `settle()` and `tap()` panic (the tree never
 settles); step with `frame_after(ms)` and send `ui.pointer(Down / Up)` yourself, Down and Up with
-no frame between for a tap. A font registered with `Ui::font` arrives with `ui.asset(0, bytes)`
-(index in registration order); until then nothing is laid out and keys are dropped.
+no frame between for a tap. `settle()` moves the clock to every timer that waits, so a `cx.after`
+has run when it returns (step with `frame_after` to see the state before it); a focused editor's
+blinking caret does not keep it waiting. A font registered with `Ui::font` loads from the working
+folder (a test's: its package folder); one whose file is not there arrives with
+`ui.asset(index, bytes)` (index in registration order), and until then nothing is laid out.
 
 The Menu key and Shift+F10 (macOS: Shift+F10) open the context menu of the control the keyboard is on,
 as a right click at its center would: the first control up from it with `.on_context_menu(...)`, else
