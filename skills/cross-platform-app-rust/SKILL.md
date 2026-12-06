@@ -44,7 +44,12 @@ Only for the targets the user wants:
   `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android`.
 - **iOS**: a Mac with Xcode, `rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios`.
 
-Tell the user what is missing and the command that installs it before going on.
+Missing tools for a target the user asked for: install the ones that need no admin rights yourself
+and go on (rustup targets, `cargo install cargo-ndk`, Emscripten: clone emsdk next to the project,
+not inside it). Look for an existing emsdk first (`emcc --version`, an `emsdk` folder in the user's
+home or tools folder) and run its `emsdk_env` instead of a new download. For installs that need admin
+rights or a large SDK (Visual Studio, Android SDK, Xcode), tell the user the command and build the
+other targets meanwhile.
 
 ## 2. Create app from template
 
