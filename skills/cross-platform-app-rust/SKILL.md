@@ -1,0 +1,233 @@
+---
+name: cross-platform-app-rust
+description: Create a new cross-platform app in Rust with DrawnUI (the `drawnui` crate, Skia drawing) - one crate for Windows, macOS, Linux, the web (WebAssembly), Android and iOS. Checks prerequisites, starts from the official all-platform template, writes a first screen with hover and accessibility, runs it on desktop, in the browser and on phones, and renders it headless to a PNG. Use when someone wants a Rust GUI app, a Rust desktop and mobile app, a cross-platform Rust UI, a Rust app that also runs in the browser, or a Rust alternative to Electron, Flutter, Tauri, egui or Slint with a fully custom look.
+license: MIT
+---
+
+# Cross-platform app in Rust
+
+DrawnUI for Rust (`drawnui` on crates.io) draws the whole UI with Skia. The app is plain Rust:
+state in your own struct, a `build` function that returns the control tree, observers and handlers
+that read and change the state. Skia comes prebuilt with the crate: no C++ setup.
+
+Follow the steps in order. Load `drawnui-rust` for anything past the first screen (lists, popups,
+menus, 3D, sound, Android details) and `drawnui` for engine rules (layouts, caching, gestures).
+
+## 1. Prerequisites (check before first build)
+
+Every platform:
+
+- Rust 1.94 or newer: `rustc --version`. Missing or older: install or update with rustup
+  (https://rustup.rs), then `rustup update`.
+- git: `git --version` (the template comes from GitHub).
+
+Desktop, per build machine:
+
+- **Windows**: the MSVC linker ("Desktop development with C++" in Visual Studio or the Build Tools).
+  Check: `& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`
+  prints a folder when it is there. `rustup show` must list an `-msvc` toolchain.
+- **macOS**: Xcode command line tools, `xcode-select -p` prints a folder (else `xcode-select --install`).
+- **Linux** (Debian / Ubuntu names):
+  `sudo apt install build-essential pkg-config libfontconfig1-dev libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libegl1-mesa-dev`
+
+Only for the targets the user wants:
+
+- **Web**: `rustup target add wasm32-unknown-emscripten` and Emscripten 6.0.10 on PATH
+  (`emcc --version` prints 6.0.10):
+  ```
+  git clone https://github.com/emscripten-core/emsdk.git
+  cd emsdk && ./emsdk install 6.0.10 && ./emsdk activate 6.0.10
+  source ./emsdk_env.sh        # Windows PowerShell: .\emsdk_env.ps1
+  ```
+- **Android**: Android SDK with platform 36 and NDK 26 (`ANDROID_HOME` set; NDK 26, not newer),
+  JDK 17 or newer (`JAVA_HOME`), `cargo install cargo-ndk`,
+  `rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android`.
+- **iOS**: a Mac with Xcode, `rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios`.
+
+Tell the user what is missing and the command that installs it before going on.
+
+## 2. Create app from template
+
+The DrawnUI for Rust repository has an all-platform starter in `templates/fiddle`: desktop, web
+page, Gradle project for Android, build script for iOS, app icon, fonts. Fetch only that folder,
+copy it, then remove the download. Replace `notes` with the app's crate name (lowercase letters,
+digits and `_`):
+
+```
+git clone --depth 1 --filter=blob:none --sparse https://github.com/DrawnUi/DrawnUi.Rust drawnui-template
+git -C drawnui-template sparse-checkout set templates/fiddle
+cp -R drawnui-template/templates/fiddle notes           # PowerShell: Copy-Item -Recurse drawnui-template/templates/fiddle notes
+rm -rf drawnui-template                                 # PowerShell: Remove-Item -Recurse -Force drawnui-template
+cd notes
+mv -f Cargo.android.toml Cargo.toml                     # PowerShell: Move-Item -Force Cargo.android.toml Cargo.toml
+mv readme/all.md README.md && rm -rf readme variants.json   # PowerShell: Move-Item readme/all.md README.md; Remove-Item -Recurse readme, variants.json
+```
+
+`Cargo.android.toml` becomes `Cargo.toml`: it adds two small fixes (winit, android-activity) from
+GitHub that Android needs, and builds the same on every other platform.
+
+Now fill in the template's three placeholders in its text files: `myapp` = crate name, `My App` =
+the name people see (window title, page title, under the phone icon), `121218` = background color
+as RRGGBB. With crate `notes`, name `Notes`, background `0B0E14`:
+
+```bash
+for f in Cargo.toml src/lib.rs src/main.rs web/index.html web.ps1 web.sh android.ps1 android.sh android/build.gradle android/settings.gradle android/AndroidManifest.xml ios/ios.sh README.md; do
+  sed -i.bak -e 's/myapp/notes/g' -e 's/My App/Notes/g' -e 's/121218/0B0E14/g' "$f" && rm "$f.bak"
+done
+chmod +x web.sh android.sh android/gradlew ios/ios.sh
+```
+
+```powershell
+$files = 'Cargo.toml','src/lib.rs','src/main.rs','web/index.html','web.ps1','web.sh','android.ps1','android.sh','android/build.gradle','android/settings.gradle','android/AndroidManifest.xml','ios/ios.sh','README.md'
+foreach ($f in $files) {
+  $p = (Resolve-Path $f).Path
+  [IO.File]::WriteAllText($p, [IO.File]::ReadAllText($p).Replace('myapp','notes').Replace('My App','Notes').Replace('121218','0B0E14'))
+}
+```
+
+Then:
+
+- App id: `com.example.notes` is now in `android/build.gradle`, `android.sh`, `android.ps1` and
+  `ios/ios.sh`. Change `com.example` there to the user's own reverse domain before anything is published.
+- README: its first lines describe the template; replace them with a line about the app.
+
+What is where:
+
+| File | Holds |
+|---|---|
+| `src/app.rs` | the app: `struct App` (state) and `fn build` (the screen) |
+| `src/lib.rs` | startup: window title, fonts (`FontText`, `FontTextTitle`, symbols, emoji), background; `android_main` |
+| `src/main.rs` | desktop, web and iOS entry |
+| `assets/` | fonts and images, read as `assets/...` on every platform |
+| `icon.ico` | app icon: Windows exe, window and taskbar, Linux window, iOS app icon |
+| `web/` | page and `favicon.ico` for the browser build |
+| `android/` | Gradle project (GameActivity); launcher icons in `android/res/mipmap-*` |
+| `.cargo/config.toml` | browser link flags (keep the 1 MB stack and its overflow check), 16 KB pages on Android |
+
+## 3. First screen
+
+Replace `src/app.rs` with the app's first screen. Every button gets hover and a screen-reader role
+from one helper, so they cannot drift apart:
+
+```rust
+// The app: its state (App) and its screen (build).
+use drawnui::prelude::*;
+
+#[derive(Default)]
+struct App {
+    count: i32,
+}
+
+const ACCENT: Color = Color::from_rgb(76, 141, 255);
+const ACCENT_HOVER: Color = Color::from_rgb(111, 163, 255);
+
+/// Every button of the app: one look, a lighter color under the mouse, read as a button.
+fn button(text: &str) -> Build<SkiaButton> {
+    SkiaButton::new(text)
+        .accessibility_role(Aria::BUTTON)
+        .background_color(ACCENT)
+        .on_hovered(|me, _app: &mut App, _cx, on| me.set_background_color(if on { ACCENT_HOVER } else { ACCENT }))
+}
+
+fn build(_app: &mut App) -> Build<SkiaLayout> {
+    SkiaLayout::column().spacing(16).padding(24).children((
+        SkiaLabel::new("Notes").font_size(28).text_color(Color::WHITE).accessibility_role(Aria::HEADING),
+        SkiaLabel::new("")
+            .font_size(18)
+            .text_color(Color::from_rgb(180, 190, 210))
+            .accessibility_role(Aria::TEXT)
+            .accessibility_live(Aria::LIVE_POLITE)
+            .observe(|me, app: &App| {
+                me.set_text(match app.count {
+                    0 => "Nothing tapped yet".to_string(),
+                    1 => "Tapped once".to_string(),
+                    n => format!("Tapped {n} times"),
+                })
+            }),
+        button("Tap me").accessibility_hint("Adds one to the count").on_tapped(|_me, app: &mut App, _cx| app.count += 1),
+    ))
+}
+```
+
+How it works: `build` runs once and returns the tree. `observe` runs again whenever the state
+changes and updates only that control. `on_tapped` gets the state mutably. A control that shows
+no text of its own (a switch, a slider, an icon button) gets `.accessibility_label("Dark mode")`
+that says what it controls, never its role.
+
+## 4. Run
+
+Desktop (the window opens with the app icon on the title bar and taskbar):
+
+```
+cargo run --release
+```
+
+The first build downloads Skia for the platform and takes a few minutes; later builds are quick.
+The app lands in `target/release/` with its `assets` folder next to it.
+
+Web (Emscripten on PATH, see step 1):
+
+```
+./web.sh                          # Windows PowerShell: .\web.ps1
+python3 -m http.server 8080 -d dist
+```
+
+Open http://localhost:8080. `dist/` is the whole site; upload it to any static host.
+
+Android (phone or emulator that `adb devices` lists):
+
+```
+./android.sh x86_64 --install     # emulator; Windows PowerShell: .\android.ps1 -Abi x86_64 -Install
+./android.sh                      # phones (arm64): target/android/<crate>.apk
+```
+
+iOS (on a Mac):
+
+```
+ios/ios.sh                        # simulator
+ios/ios.sh device                 # the connected iPhone, signed with the user's Apple developer account
+```
+
+## 5. See screen without window
+
+Agents and CI can render the screen headless (CPU, no window, no GPU) and look at the PNG. Add at
+the end of `src/app.rs`:
+
+```rust
+#[cfg(test)]
+mod screen_test {
+    use super::*;
+
+    #[test]
+    fn first_screen_draws() {
+        // Headless takes fonts as bytes; the background as in src/lib.rs.
+        let font = std::fs::read("assets/fonts/OpenSans-Regular.ttf").unwrap();
+        let ui = drawnui::Ui::new(App::default(), build).font_bytes("FontText", &font).background(Color::from_rgb(11, 14, 20));
+        let mut host = drawnui::testing::Headless::new(ui, 400, 300, 1.0);
+        host.settle();
+        host.save_png("target/first-screen.png");
+    }
+}
+```
+
+`cargo test --release first_screen_draws`, then open `target/first-screen.png`. The same host
+hovers (`host.hover(x, y)`), taps (`host.tap(x, y)`), types, scrolls and reads pixels
+(`host.pixel(x, y)`) for real UI tests; `host.settle()` plays animations to their end.
+
+## 6. Icon
+
+The template ships the DrawnUI icon everywhere. For the app's own icon replace, same names:
+
+- `icon.ico`: multi-size, 16 to 256 px. Windows exe, window and taskbar; Linux window; iOS app icon.
+- `web/favicon.ico`: browser tab.
+- `android/res/mipmap-*/ic_launcher.png`: Android launcher, one size per folder (48, 72, 96, 144, 192 px).
+
+## Next
+
+- `drawnui-rust`: everything per platform (web stack size, Linux, Android, iOS scene lifecycle),
+  lists and masonry, popups and menus, transforms, sound, screen readers, custom controls.
+- `drawnui`: layouts (`SkiaLayout`, `SkiaStack`, `SkiaGrid`), caching, gestures, animations.
+- `drawnui-localization-rust`: several languages and switching between them while the app runs.
+- `drawnui-3d`: 3D models and scenes inside a screen.
+- Coming from Slint: `drawnui-from-slint`. Porting a DrawnUI .NET app: `drawnui-port-net-to-rust`.
+- API reference: https://docs.rs/drawnui

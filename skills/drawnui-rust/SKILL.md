@@ -1,0 +1,1367 @@
+---
+name: drawnui-rust
+description: Building apps with DrawnUI for Rust (the `drawnui` crate, Skia via skia-safe) for Windows, macOS, Linux, iOS, Android and the browser (macOS and iOS on Metal, iOS builds through dev/ios in the repo) — adding drawnui to a project (crates.io, Skia downloaded prebuilt with no setup, the starter template), the browser (wasm32-unknown-emscripten) build setup every app must copy into its own .cargo/config.toml, above all the 1 MB wasm stack and its overflow check, how to recognize and prove a wasm stack overflow, the web host page, the Linux build (clang 16+, X11 / Wayland, icon, clipboard), the Android app (GameActivity, Gradle, 16 KB pages, soft keyboard, TalkBack), transforms in 2D and 3D (rotation_x / rotation_y with perspective, translation_z depth, a card's back side, cached content and taps under 3D), popup windows (context menus and dropdowns that open past the app window's edge), masonry feeds (SkiaMasonry: Pinterest-style columns, children or items, LoadMore), and sound with the drawnui-audio add-on (streams, generators, mixer, browser autoplay). Load before building or debugging any Rust app that uses drawnui, especially its web or Android build, before turning, flipping or scaling controls, and before opening menus or popups.
+---
+
+# DrawnUI for Rust: building an app
+
+Load `drawnui` too for engine semantics (layouts, caching, gestures): the Rust engine keeps the
+same public contract as DrawnUI for .NET and React. Porting an existing DrawnUI .NET app or control
+(C# or XAML) to Rust: load `drawnui-port-net-to-rust` as well, for the workflow and the C# to Rust
+mapping.
+
+A full app to read for patterns: [DrawnCPC](https://github.com/taublast/DrawnCPC) (live at
+https://cpc.drawnui.net), an Amstrad CPC emulator. It shows a desktop menu bar with keyboard
+navigation, popup windows, settings that persist on desktop and web, tool screens (debugger, hex
+editor, selectable text), an on-screen keyboard with a phone layout, sound through drawnui-audio, a
+web build with stamped file addresses and a CORS helper, and accessibility throughout.
+
+## Add drawnui to a project
+
+The repository's `templates/app` is a complete starter (every file below, an icon, a web build
+script): copy it and rename `myapp`. By hand:
+
+`Cargo.toml`: drawnui from crates.io. It brings Skia as `drawnui-skia-safe` (rust-skia's skia-safe
+0.153 plus SkMesh) and `drawnui-skia-bindings`; the app uses it as `drawnui::skia`. Never add
+skia-safe or skia-bindings to the app: a program can link one Skia only. The desktop and the
+browser need no `[patch]`.
+
+`cargo add drawnui` takes the newest version; by hand:
+
+```toml
+[dependencies]
+# The newest 1.x; `cargo update` moves a project to a newer one.
+drawnui = "1.7"
+
+[profile.release]
+lto = "thin"
+panic = "abort"
+```
+
+**Skia needs no setup.** drawnui-skia-bindings downloads it prebuilt for the target from
+https://github.com/DrawnUi/rust-skia/releases: Windows x64 and ARM64, macOS (Apple silicon, Intel),
+Linux x64 and ARM64, iOS (devices, simulator on Apple silicon and Intel), Android arm64 / armv7 /
+x86_64 / x86, the browser. `SKIA_BINARIES_URL` only
+points the download at a mirror (`file://` works, absolute paths only).
+
+- **Never set `FORCE_SKIA_BINARIES_DOWNLOAD`.** Inside a crate it makes skia-bindings key the
+  download by a local git hash it does not have; it then compiles Skia from source instead.
+- The archives hold drawnui's default features (`svg`, with `textlayout`). Other features give
+  another key: no archive, Skia is compiled from source (see "Skia from source" below).
+- A `file://` URL works too (an offline mirror of the release assets; absolute paths only).
+- `[patch]` sections only act in the top-level project: a dependency's patches never reach yours.
+  Android needs two patched crates until their fixes are upstream (see the Android section).
+- SkMesh (`drawnui::skia::Mesh`, `MeshSpecification`, `Canvas::draw_mesh`): custom vertex /
+  fragment SkSL drawn as triangles, in every app through drawnui-skia-safe.
+- On Linux, rustc 1.94.1 can crash while printing the warnings of some dependencies (a compiler
+  bug); `RUSTFLAGS=-Awarnings` avoids it.
+
+## Browser build (wasm32-unknown-emscripten)
+
+skia-safe links only for `wasm32-unknown-emscripten` (not `wasm32-unknown-unknown`, so no
+wasm-bindgen / web-sys / winit on the web). Needs `rustup target add wasm32-unknown-emscripten`
+and emsdk 6 with its tools on PATH in the build shell (`emsdk_env`); Skia comes from the release.
+
+**Link flags live in YOUR app's `.cargo/config.toml`.** Cargo reads config from the folder you build
+in and its parents, never from dependencies: the flags the drawnui repo uses for its own examples
+do not reach your app. Copy them:
+
+```toml
+[target.wasm32-unknown-emscripten]
+linker = "em++"
+rustflags = [
+    "-C", "link-arg=-sMAX_WEBGL_VERSION=2",
+    "-C", "link-arg=-sMODULARIZE=1",
+    "-C", "link-arg=-sEXPORT_NAME=createDrawnUi",
+    "-C", "link-arg=-sEXPORTED_RUNTIME_METHODS=GL,HEAPU8,UTF8ToString",
+    "-C", "link-arg=-sALLOW_MEMORY_GROWTH=1",
+    # 1 MB main-thread stack (emscripten's default is 64 KB) + the stack cookie check.
+    "-C", "link-arg=-sSTACK_SIZE=1048576",
+    "-C", "link-arg=-sSTACK_OVERFLOW_CHECK=1",
+    "-C", "link-arg=-sERROR_ON_UNDEFINED_SYMBOLS=0",
+]
+```
+
+### The wasm stack: never drop these two flags
+
+- Emscripten's default stack is **64 KB** and an overflow is **not checked** by default: the stack
+  silently overwrites the memory below it. DrawnUI's layout and paint recurse down the control
+  tree, so a deep page overflows 64 KB (about 90 KB measured on a demo page).
+- Symptoms in the browser console, with the desktop build of the same app fine:
+  `memory allocation of N bytes failed`, `memory access out of bounds`, `Aborted()`,
+  `RuntimeError: unreachable`, often inside a font or image delivery; errors that move, a page
+  that works alone fails after another page was opened (the memory is already damaged).
+- Prove it before any other theory: link once with `-sSTACK_OVERFLOW_CHECK=2` (checks every stack
+  pointer move; slow, diagnosis only). An overflow then aborts at once with
+  `stack overflow (Attempt to set SP to ..., with stack limits [...])`.
+- Fix: `-sSTACK_SIZE=1048576` (1 MB, the Windows main thread) and keep `-sSTACK_OVERFLOW_CHECK=1`
+  (cheap cookie check: a future overflow aborts loudly instead of corrupting memory). If a page
+  ever needs more, raise `STACK_SIZE` or make the deep walk iterative; never remove the check.
+
+### Skia from source (features without a release archive)
+
+Only when no release archive matches (other features, another target). rust-skia's own prebuilt wasm
+Skia uses the old exception ABI and does not link with Rust 1.93 or newer (rust-skia issue 1287), so
+the browser build needs its Skia compiled with wasm exceptions:
+
+- `FORCE_SKIA_BUILD=1`; Skia and C/C++ code compiled with `-fwasm-exceptions`
+  (`SKIA_GN_ARGS` `extra_cflags_c` / `extra_cflags_cc`, `CFLAGS_/CXXFLAGS_wasm32_unknown_emscripten`).
+- emsdk 6 on Windows ships `emcc.exe` / `em++.exe` / `emar.exe`, no `.bat` files: name the `.exe`
+  tools in `SKIA_GN_ARGS` (`cc`, `cxx`, `ar`, plus `skia_emsdk_dir=""`) and in
+  `CC_/CXX_/AR_wasm32_unknown_emscripten`.
+- Needs LLVM, Python and Ninja; Skia's build calls `python3` (where that is only the Microsoft Store
+  stub, put a `python3.bat` with `@python %*` first on PATH). Keep the target dir on a short path
+  on Windows: Skia's ninja build fails on long ones.
+- First build about 6 minutes. Any change of rustflags / link args compiles Skia again.
+- Set these variables for that build only and remove them after (`FORCE_SKIA_BUILD` is checked for
+  existence: an empty value still forces a source build).
+- rust-skia passes cargo's `OPT_LEVEL` to clang on non-Windows targets: build with `--release`, or
+  put `[profile.dev.package.skia-bindings] opt-level = 3` in the workspace `Cargo.toml`, or Skia is
+  compiled at -O0.
+
+### Web page
+
+Serve the built `<app>.js` + `<app>.wasm`, the crate's `web/drawnui_host.js` (from the drawnui
+version you build with: the page script and the wasm speak one protocol; `cargo metadata` gives the
+crate's folder) and your assets over http (fonts and images are fetched as bytes; there are no system fonts on the web):
+
+```html
+<canvas id="canvas"></canvas>
+<script src="myapp.js"></script>
+<script src="drawnui_host.js"></script>
+<script>
+  DrawnUi.start({ canvas: document.getElementById("canvas"), create: createDrawnUi });
+</script>
+```
+
+**Version stamps on publish.** Browsers may keep `.js` files cached for hours while the page and
+the wasm are fetched fresh: new wasm with old glue / host JavaScript breaks. Give each code file an
+address that changes with its content: in the emscripten glue replace `"<app>.wasm"` (its one
+`locateFile("<app>.wasm")`) with `"<app>.wasm?v=<hash of the wasm>"`, then in the page
+`src="<app>.js?v=<hash of the edited glue>"` and `src="drawnui_host.js?v=<hash>"`. Assets: write
+`<script>window.duiAssetVersions = {"assets/images/a.jpg": "<hash>", ...};</script>` into the page
+before the host script; the host asks for each asset in the map as `assets/...?v=<hash>` (an
+existing query gets `&v=`, a `#fragment` stays last). Unchanged files keep their address and stay
+cached.
+
+`create` is the `EXPORT_NAME` from the link flags. `DrawnUi.start` resolves to `{ module, app,
+requestFrame, snapshot }`: `snapshot(type = "image/png", quality)` gives a Promise<Blob> of the
+canvas (a frame drawn and read in the same task: no `preserveDrawingBuffer`). Pass
+`history: false` to keep the app out of the browser's history and URL hash (a page in an iframe).
+Pass `resolveAsset: (url) => string | undefined` to serve the app's files from the page. It is asked
+for every file the engine loads (images, GIFs, sprites, fonts, SVG, Lottie, shaders) with the url the
+app gave, such as `assets/logo.png`. Return a string to load from there; a `blob:` url made with
+`URL.createObjectURL` works, the image worker included. Return `undefined` to load the url as usual.
+Pass `fonts: [{ alias, url, weight }]` to add fonts from the page. Each is registered as if the app
+had called `Ui::font`, and the first frame waits for it. A page font never becomes the default font:
+only labels that name it with `.font_family("alias")` use it. Its url goes through `resolveAsset`.
+Call `DrawnUi.start` once per page: the app lives as long as the page. To run an app again from a
+fresh start (an editor's Run button, a page that swaps apps), give it its own iframe and replace the
+frame; the old app, its wasm memory and its listeners go with the old frame.
+`create` can wrap the module options: `create: () => createDrawnUi({ onAbort, print, printErr })`
+to show panics and engine warnings. Canvas CSS: `width: 100vw; height: 100vh; height: 100dvh`
+(dvh: the height Safari's toolbars leave free; with 100vh alone the bottom of the canvas sits under
+them on an iPhone), `display: block`,
+`touch-action: none`. Load large fallback fonts (emoji) through the font fallback so they never
+delay the first frame (see Emoji and symbols).
+
+**Saving a file the app made (export) on the web.** Desktop and Android browsers download a
+`blob:` link with a `download` name (`a.click()`), with their own download notice. iPhone and iPad
+Safari do not: an image blob opens in a tab, and an `application/octet-stream` blob is dropped with
+no download and no message, even inside the tap. There, hand the file to the share sheet,
+`navigator.share({ files: [new File([bytes], name, { type })] })` when `navigator.canShare({ files })`:
+the visitor picks Save to Files or Save Image. A tap on a drawn button runs the app's handler inside
+the browser's `touchend`, so the share call counts as started by the tap. Show no "downloaded"
+toast of your own after the share sheet: the sheet is the acknowledgement.
+
+## Hot reload in the browser (feature `hot-reload`)
+
+The app is built as an emscripten side module and swapped into the running engine (`dui_hot_swap`);
+`hot_reload!` carries the state across as JSON (`#[serde(default)]` on the state struct).
+
+- **Link the side module with `-Bsymbolic`** (a wasm-ld argument of the side-module link). The
+  engine keeps the previous module loaded and emscripten's loader keeps the first definition of each
+  symbol. Every build of the same crate gives its generic code (`Ui<App>`, `drop` of `App`, `build`)
+  the same symbol names, so without the flag the new module runs the previous module's code. It shows
+  only when `App` changes shape: old code reads the new state at old offsets, and the app fails
+  ("RefCell already borrowed", "memory access out of bounds", wrong values).
+- Check a linked module: none of its `GOT.func` / `GOT.mem` imports may also be one of its exports.
+- Same result another way: a unique `-C metadata=<build id>` per build.
+
+## Windows build
+
+`cargo run --release` from the app folder. Skia comes from the release archive. A source build
+(other features) on Visual Studio 18 (2026) needs a rust-skia with VS 18 detection; without it
+bindgen fails with `'cassert' file not found`.
+
+Runs started by scripts or test tools while someone works at the machine: set
+`DRAWNUI_NO_ACTIVATE=1` in the app's environment. The window then opens behind the one in use,
+without taking the keyboard or flashing in the taskbar, and draws as usual. Without it an app
+takes the foreground when it opens, as any app does.
+
+Desktop OpenGL (Windows, Linux) runs the GPU work of a frame in the order it was drawn, as Chrome
+runs Skia: some GL drivers leave stale pixels in Image caches recorded again while their size
+changes when Skia reorders it. `Ui::gpu_reorder(true)` turns Skia's reordering back on: frames that
+record many Image caches at once take about 1 ms less; check your caches on the GPUs you target.
+
+## Linux build
+
+The desktop host of Windows: winit (X11 and Wayland) + glutin, OpenGL. Packages (Ubuntu names):
+`build-essential pkg-config ninja-build python3 libfontconfig1-dev libfreetype6-dev libx11-dev
+libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev
+libgl1-mesa-dev libegl1-mesa-dev`.
+
+- **Skia from source needs clang 16 or newer** (C++20 parenthesized aggregate init in
+  `SkPDFTag.cpp`; clang 14 / 15 fail with "no matching member function for call to 'emplace'").
+  Ubuntu 22.04 ships up to 15: take clang from apt.llvm.org and point `LIBCLANG_PATH` at its lib
+  folder for bindgen. With plain skia-safe Skia comes prebuilt.
+- **Window icon:** Linux executables carry no icon resource. The host reads `icon.ico` next to the
+  exe (or in the working folder) and sets it on the window (X11). Copy it there in `build.rs` when
+  `CARGO_CFG_TARGET_OS` is `linux`. Wayland desktops show the icon of the app's `.desktop` entry.
+- **Clipboard:** X11 selections; on Wayland desktops XWayland keeps them in step.
+- **Screen readers:** the same accessibility snapshot over AT-SPI (Orca), through AccessKit.
+- **WSL 2:** build in the Linux filesystem, not on `/mnt/c` (slow, and WSL's clock can run ahead of
+  Windows' so cargo misses fresh edits; build from a copy synced by content). In WSLg run the app on
+  X11 (`WAYLAND_DISPLAY=` unset): WSLg's own Wayland compositor (Weston 9, RDP) has crashed on a
+  winit window with client-side decorations. GL in WSLg may be software (llvmpipe).
+
+## Android build (GameActivity)
+
+The app is a `cdylib` whose entry hands the activity to drawnui, then runs the same app code as the
+desktop:
+
+```rust
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+fn android_main(app: drawnui::AndroidApp) {
+    drawnui::set_android_app(app);
+    my_app::run();
+}
+```
+
+- **GameActivity, built with Gradle.** drawnui uses winit's GameActivity backend: it gives the soft
+  keyboard a real text field (GameTextInput: composition, every script) and TalkBack a view to read
+  (AccessKit). NativeActivity has neither. GameActivity is an AppCompatActivity, so the APK is a
+  Gradle app:
+
+  ```gradle
+  dependencies {
+      implementation 'androidx.games:games-activity:4.4.0'
+      implementation 'androidx.appcompat:appcompat:1.7.0'
+      implementation 'androidx.core:core:1.13.0'
+      // AppCompat's Kotlin parts, else "Duplicate class kotlin..." at checkDuplicateClasses.
+      implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+  }
+  ```
+
+  Manifest: the activity `com.google.androidgamesdk.GameActivity` with
+  `<meta-data android:name="android.app.lib_name" android:value="<your lib, no lib prefix>" />`,
+  theme `@style/Theme.AppCompat.NoActionBar`, a `configChanges` list (orientation, screenSize,
+  keyboard, density, uiMode...) so a rotation does not recreate it, and
+  `android:enableOnBackInvokedCallback="false"` on the application: Back then reaches the app as a
+  key (the shell goes back; at the root the app goes to the background), where predictive back
+  would close it. Do not enable GameActivity's prefab / C++ glue: android-activity has its own.
+  An app that loads anything from the web (feature `http`: a model or an image from a URL) also
+  needs `<uses-permission android:name="android.permission.INTERNET" />` in the manifest; the host's
+  warnings, such as a failed download, are in logcat under the tag `drawnui`.
+- **Native libraries and assets.** Build with cargo-ndk into the Gradle `jniLibs` (one folder per
+  ABI); the app's files go into the APK as `assets/assets/...` (the host reads `assets/...` through
+  the AssetManager). Clear the libraries folder before a build: a library left from another ABI
+  build ships old code.
+- **16 KB pages.** Android 15+ devices and the newer emulator images refuse libraries aligned for
+  4 KB pages. In your `.cargo/config.toml`:
+  `[target.'cfg(target_os = "android")'] rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]`.
+  Gradle (AGP 8.5.1 or newer) aligns the uncompressed libraries in the APK; check with
+  `zipalign -c -P 16 -v 4 app.apk`.
+- **ABIs:** arm64-v8a, armeabi-v7a, x86_64 and x86, all with prebuilt Skia (`vulkan`). Link the
+  app with NDK 26 (Skia's libc++ comes from it; NDK 29 does not compile Skia's ICU).
+- **One crate for desktop and Android:** keep the app a library with `run()` plus `android_main`
+  and a thin `main.rs`; `cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o <jniLibs> rustc --lib
+  --release --crate-type cdylib` builds the activity's library without a `cdylib` crate type in
+  `Cargo.toml` (which would collide with the browser build's output names).
+- **android-activity 0.6.1 aborts on the first editor focus** in builds with debug assertions:
+  reading GameActivity's text state before it has one gives `slice::from_raw_parts` a null
+  pointer ("unsafe precondition(s) violated: slice::from_raw_parts requires the pointer to be
+  aligned and non-null"); release builds have the same undefined behavior silently. Until a
+  release carries the null check, use a patched android-activity (`[patch.crates-io]`; the
+  drawnui repository has the patch in `dev/android-activity-null-text`).
+- **winit 0.30 on Android does not survive a relaunched activity.** Android destroys the activity
+  and starts a new one in the same process for changes `configChanges` cannot take (navigation
+  mode, wallpaper colors) and for those it leaves out. winit ignores `Destroy`, so
+  `android_main` never returns, GameActivity's `onDestroy` waits for it on the Java main thread,
+  and the app stays black; winit also refuses a second event loop in one process, and it drops
+  insets changes. Until winit handles them, use a patched winit (`[patch.crates-io]`) that exits
+  the loop on `Destroy`, allows a new loop once the old one is dropped and reports insets
+  changes as a same-size `Resized` (the drawnui repository has it in `dev/winit-android`); call
+  `drawnui::set_android_app` in every `android_main`.
+- **GPU API.** Android draws with Vulkan by default (drawnui turns on skia-safe's `vulkan`
+  feature there: a Skia built from source for Android needs it too), OpenGL ES where Vulkan cannot
+  be made. `Ui::gpu_backend(GpuBackend::OpenGl)` asks for OpenGL ES; on a device `adb shell
+  setprop debug.drawnui.gpu gl` (or `vulkan`) overrides it at the next start, for comparisons.
+  Measured on a Mali-G57 phone: both hold 90 Hz on ordinary screens, Vulkan with about half the
+  CPU per frame and 25 to 35 % more frames on heavy scenes (20,000 draw calls, 2,000 meshes).
+- **Safe area (every platform with one):** `Ui::mobile_fullscreen(bool)`, DrawnUI's
+  `MobileIsFullscreen`. Off (default): the root is laid out inside the safe area and the strips
+  under the system bars show the canvas background. On: the root covers the bars; `SkiaShell` keeps
+  its bars, pages and overlays out of them, your own content uses `Cx::content_insets()`.
+  `Cx::safe_insets()` is the platform's safe area in both modes, `Ui::on_safe_insets_changed` fires
+  when it changes. Do not add the insets yourself when not fullscreen (the root is already inside).
+- **What the host does for you:** frames from Choreographer, animations stepped with the vsync time
+  the frame shows; edge-to-edge insets reported (see Safe area); Back; the soft keyboard for a focused
+  editor (typed text, Backspace, Enter; a composition arrives when committed); TalkBack (explore by
+  touch, swipes, double tap) from the same accessibility snapshot as the desktop screen readers.
+- **Testing on an emulator:** `adb shell input` events are injected past TalkBack (a tap clicks
+  straight through); to drive TalkBack send touches through the emulator console
+  (`adb emu event send EV_ABS:ABS_MT_TRACKING_ID:<new id> EV_ABS:ABS_MT_POSITION_X:<0..32767> ...
+  EV_KEY:BTN_TOUCH:1 EV_SYN:0:0`). `adb shell uiautomator dump` lists the tree TalkBack reads.
+  Judge frame pacing in the device (logcat, SurfaceFlinger), not by eye on the emulator window:
+  the host monitor's refresh rate beats against the emulator's 60 Hz.
+
+### Java of your own (services, system dialogs, clipboard)
+
+For what only Java reaches (a `VpnService`, `startActivityForResult` dialogs, the clipboard, links
+opened with the app), subclass GameActivity and name it in the manifest instead of
+`com.google.androidgamesdk.GameActivity` (keep the `android.app.lib_name` meta-data):
+- Gradle: `java.srcDirs = ['java']`, an AAR with `implementation files('libs/x.aar')`.
+- Rust to Java: the `jni` crate on `AndroidApp::vm_as_ptr()` / `activity_as_ptr()`
+  (`JavaVM::from_raw`, `attach_current_thread_permanently`, `env.call_method(activity, ...)`).
+  Calling the activity's own methods needs no `FindClass`, so the thread's class loader does not matter.
+- Java to Rust: a `static native` method on the activity, exported as
+  `#[unsafe(no_mangle)] extern "system" fn Java_<package>_<Class>_<method>`; it runs on Java's thread,
+  so queue the event and wake a mailbox control (`Waker::invalidate(id, Dirty::APPLY)`); its
+  `on_props_changed` hands each event to the app state with `cx.postpone_before_draw::<App>(...)`.
+  Events from before the app was built: queue them and wake once the waker exists. Wrap the Java
+  call in `try { } catch (UnsatisfiedLinkError)`: a service can run in a process without the library.
+- R8 (`minifyEnabled true`): keep every method Rust calls by name, `native` methods,
+  `com.google.androidgamesdk.**`, and the AAR's JNI classes (gomobile: `go.**` plus its package).
+- `strip = true` in `[profile.release]` keeps the exported JNI entry points.
+
+### SkiaShell in a localized app
+
+The shell's own nav bar shows the route's title as built and two buttons whose captions the app
+sets: `.back_text("‹  Retour")` and `.home_text("Accueil")` (English "‹  Back" and "Home" by
+default; a screen reader gets the Back caption without its arrow). They are read when a page is
+built, so set them for the language the app is built in. The Copy button of a touch selection is one
+caption for every label: `SkiaLabel::set_copy_button_text("Copier")` ("Copy" by default), drawn from
+the next paint. For a header of your own instead, hide the bar with `.nav_bar_height(0.0)` and give
+each page a back icon calling `cx.go_back(shell, true)` and a title label that observes the
+language. Android's Back key still pops the shell. Layout builders (`SkiaStack::new()`, `SkiaRow::new()`,
+`SkiaGrid::new()`, `SkiaLayer::new()`) return `Build<SkiaLayout>`: write that as the return type.
+
+## App icon (every app ships one)
+
+Desktop: embed `icon.ico` (multi-size, 16 to 256 px) as icon resource 1; the drawnui desktop host
+puts the exe's icon resource 1 on the title bar and the taskbar by itself, sized for the window's
+scale. Next to `Cargo.toml`: `app.rc` with `1 ICON "icon.ico"`, `[build-dependencies]
+embed-resource = "3"`, and `build.rs`:
+
+```rust
+fn main() {
+    println!("cargo:rerun-if-changed=app.rc");
+    println!("cargo:rerun-if-changed=icon.ico");
+    // A build script runs on the build machine: embed-resource looks at that one, not at the
+    // target. Without this check the wasm build links a Windows .lib and fails
+    // ("wasm-ld: error: unknown file type: ...app.lib").
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        embed_resource::compile("app.rc", embed_resource::NONE).manifest_optional().unwrap();
+    }
+}
+```
+ Web: a `favicon.ico` next to `index.html` and
+`<link rel="icon" href="favicon.ico" />`.
+
+Linux and macOS read `icon.ico` itself at run time, next to the exe first, then in the working
+folder: copy it next to the exe in `build.rs` for those targets
+(`if target == "linux" || target == "macos" { fs::copy("icon.ico", exe_folder.join("icon.ico")) }`,
+`exe_folder` as in "Assets next to the exe"). Linux (X11) shows it on the window. macOS shows it
+in the Dock and Cmd+Tab for an app run without a bundle (`cargo run`, a bare executable); an app
+bundle keeps the icon its `Info.plist` names. Without a bundle the Dock shows the executable's
+file name: name the binary as the app (`[[bin]] name = "MyApp"`) or ship a `.app` bundle.
+
+## Assets next to the exe
+
+The desktop host reads a relative path (`assets/...`) next to the exe first, then from the
+working folder. Started from Explorer or a shortcut, the working folder is not the app's folder:
+copy the app's `assets` next to the exe in `build.rs`. OUT_DIR is
+`target/<profile>/build/<package>-<hash>/out`, or `.../build/<package>/<hash>/out` with newer
+cargo, so the exe's folder is the one holding `build`:
+`Path::new(&out_dir).ancestors().find(|p| p.file_name().is_some_and(|n| n == "build")).and_then(Path::parent)`
+(never a fixed `.nth(3)`); skip it when `CARGO_CFG_TARGET_OS` is `emscripten`, and emit
+`cargo:rerun-if-changed=assets`). A shipped app carries the same folder beside its exe.
+
+## Emoji and symbols
+
+A label draws a character only from its own fonts. A plain `SkiaLabel` with just the font
+registered by `Ui::font` draws a missing-glyph box (tofu) for every emoji, on every platform.
+There are two sources of glyphs, and they can be used together.
+
+**The system emoji font** (desktop and mobile; there are no system fonts on the web):
+
+```rust
+SkiaLabel::new("💤 ✋ 🔊").system_font_fallback(true)
+```
+
+A character that none of the label's fonts has is drawn with a system font that has it.
+`SkiaRichLabel` and `SkiaEditor` (`use_unicode`) turn this on by themselves.
+- Windows: Segoe UI Emoji, in color, for characters that look like emoji by default (💤 ✋ 🔊 🔔 💬 😀).
+  Symbols that look like text by default (⚙ ❤ ☀) come out in one color, even when followed by U+FE0F.
+  Their color version needs the U+FE0F sequence and a font that has it.
+- Linux (fontconfig), macOS, iOS and Android: the platform's emoji font through Skia's font
+  manager. Not measured yet.
+
+**A font you ship** (every platform, and the only way on the web):
+
+```rust
+Ui::new(state, build)
+    .font("Default", "assets/OpenSans-Regular.ttf")
+    .font_fallback("FontEmoji", "assets/emoji.ttf") // loaded after the first frame
+// on the label:
+SkiaLabel::new("⚙ 4m").font_family_fallback("FontEmoji")
+```
+
+- `font_family_fallback` is a comma-separated list of aliases, tried in order after the label's own
+  font. `SkiaButton` has it too, but has no system fallback.
+- Register large fonts with `Ui::font_fallback`: the first frame does not wait for them, and the
+  texts are measured again when they arrive.
+- The Noto Color Emoji COLRv1 build draws in color on Windows (measured).
+- Ship a subset with only the characters the app shows. The full emoji font is several MB.
+  Make the subset with fontTools:
+  `pyftsubset Noto-COLRv1.ttf --unicodes=U+2699,U+1F4A4,... --output-file=emoji.ttf`
+- List every character you need. A character missing from the subset is a box again, unless the
+  system fallback is also on.
+
+**Both together:**
+
+```rust
+.font_family_fallback("FontEmoji").system_font_fallback(true)
+```
+
+Your font comes first, the system font fills the rest. This is the way to get a colored ⚙ on
+Windows: your font has the color gear, and Segoe UI Emoji has only the plain one.
+
+**Text shaping.** Text that needs it is shaped with HarfBuzz (the `harfrust` crate):
+- Arabic, Hebrew and the other right-to-left scripts: letters join, words run right to left, and a
+  line mixing right-to-left and left-to-right text is ordered by the Unicode bidirectional rules.
+  A paragraph is right to left when its first letter is.
+- Indic and South-East Asian scripts (Devanagari, Bengali, Tamil, Thai...): conjuncts and vowel signs.
+- Emoji sequences: a ZWJ family (👨‍👩‍👧), a skin tone (👍🏽), a flag or a keycap is one emoji when
+  the emoji font has that sequence (Windows' Segoe UI Emoji has no flags: a flag stays two letters there).
+Other text keeps the plain path, one glyph per character, with no shaping cost. A script still needs
+a font that has it: ship one (the web has no system fonts) or turn on `system_font_fallback`.
+`horizontal_text_alignment` Start and End follow each paragraph's direction: a right-to-left paragraph
+starts at the right (End puts it at the left); Center is the same in both. In `SkiaEditor`, the caret, taps, Left / Right and the selection follow the screen in
+right-to-left and mixed lines, and never stop inside an emoji sequence or between a letter and its marks.
+
+Invisible code points (U+FE0F, the zero width joiner, tags) that no font of the label has draw
+nothing and take no room. They never draw a box, and `fallback_character` leaves them alone.
+
+## Stacks sized by their content
+
+A Column with no width set that does not fill (a Row with no height set, likewise) is as wide as
+its widest child. A child that fills that side counts with its content size, up to the room there
+is, and is then stretched to the column's width. So a centered column with a `maximum_width_request`
+holding cards that fill it is as wide as its widest text needs, up to that maximum, and a short
+title with a `fill_x()` divider under it is as wide as the title. A child that fills but has no
+content of its own (a divider) only adds its own size requests. Give the column a width, or make
+it fill, when it should take all the room.
+
+## A label beside a button in a row
+
+In a `SkiaRow`, a label with no `fill_x()` is as wide as its text: a long one runs past the row's
+end and is cut there, it never wraps. Give the label `fill_x()`: it then takes what the row has
+left after the button and wraps in it (measured: a 95-character label after a 120 pt button in a
+420 pt column ends at 685 pt plain, wraps in two lines inside 420 with `fill_x()`). Lists of
+"button + its name" lines need it on every name.
+
+## A child wider than its parent
+
+A child gets at most the room its parent gives it: a `width_request` larger than that room is
+arranged at the room's width, and its cache records only that much. To have a 2000 pt strip inside a
+1000 pt clipped field (a parallax layer that slides by up to 1000 pt), give it the room with a
+negative margin on the far side: `.width_request(2000).margin((0.0, 0.0, -1000.0, 0.0))`. One
+continuous strip that slides and starts over is seamless; two copies side by side meet in a visible
+line wherever their edges overlap.
+
+## Masonry (Pinterest-style columns)
+
+`SkiaMasonry::new()` (a `SkiaLayout` with `LayoutType::Masonry`, `split(2)`, filling the width):
+`split` equal columns, every item goes under the column that ends highest (the first of equal
+ones), `spacing` between columns and between items. A `SkiaWrap` with the same `split` places items
+in rows instead, each row as tall as its tallest item. Items are measured at the column width with
+no height limit: give the masonry a width, and put long feeds in a vertical `SkiaScroll`.
+
+`split(0)` with `minimum_column_width(points)` fits as many columns of at least that width as the
+window allows, floor((width + spacing) / (minimum + spacing)), at least one, and follows the window;
+the cells fill their column (no minimum on them: a cell's own minimum would make it wider than a
+narrow window). Without `minimum_column_width` it is one column. 312 pt with 16 pt spacing: two
+columns from 640 pt.
+
+Works with children and with `items(count, template, bind)`: recycled views (only the items that
+can be seen have one), taps, `scroll_to_index`, `on_load_more`. Every item is laid out, so the first
+layout costs time in proportion to the number of items. After that only what changed is measured:
+
+```rust
+SkiaScroll::new().fill().load_more_offset(300)
+    .on_load_more(|_me, app: &mut App, cx| {
+        let at = app.photos.len();
+        app.photos.extend(next_page());
+        cx.items_inserted(app.feed, at, app.photos.len() - at); // only the new items are measured
+    })
+    .content(
+        SkiaMasonry::new().split(3).spacing(8).assign(&mut app.feed)
+            .items(|app: &App| app.photos.len(), photo_card, bind_photo),
+    )
+```
+
+An item whose size changes (its image arrived, its text grew) is measured alone, and every item is
+placed again from the sizes already known: report a data change with `cx.items_changed(feed, index)`;
+a view that changes its own size needs nothing.
+
+Keyboard (a masonry with `accessibility_role(Aria::GRID)` is one Tab stop): Up / Down go along the
+column, Left / Right to the nearest tile of the next column, PageUp / PageDown one screen along the
+column. The item under a point (drag and drop): `layout.item_at(x, y)`, pixels from the layout's
+top left corner; it works for every templated layout with items side by side.
+
+## Loading the next page of a list
+
+Start the next page from `on_load_more` on the scroll, or from `visible_items()` on the list (the
+first and last item on screen). Never from the cell's `bind`: a MeasureVisible list binds rows
+ahead of the screen to measure them, so a check in `bind` fires a page too early.
+
+Rows of different heights (MeasureVisible) are measured ahead of the screen in each frame's spare
+time, the rows next to the screen first, so a fast scroll finds them ready; far rows get their
+sizes when the list rests. `measure_budget` caps that work per frame (4 ms by default);
+`MeasureBudget::Items(0)` measures only what comes on screen.
+
+## Scrolling from code
+
+`cx.scroll_to(scroll, x, y, ms)` goes to a viewport offset (animated when `ms` > 0);
+`cx.set_viewport_offset_y(scroll, y)` jumps there. To move by a step every frame (an auto-scroll,
+a ticker, an animation of the app), call `cx.scroll_by(scroll, dx, dy)`: points from where the
+content is, positive toward the end (down, right), kept inside the content. Calls frame after frame
+count as scrolling, as a fling does: `SkiaScroll::is_scrolling()` stays true and hover waits until a
+frame passes without a call.
+
+## Images: one full copy per source
+
+A `SkiaImage` decodes the whole file, and every control showing the same source shares that one
+copy, as in DrawnUi.Net: a picture shown as a thumbnail and then full width is sharp at once, with
+no second load. Decoded pictures stay in a cache sized to the device on Android (10 % of the app's
+`memoryClass`, 7.5 % on a low-RAM device; logged at start) and of 128 MB elsewhere
+(`cx.images().set_budget(bytes)` pins one, `Images::default_budget()` gives the automatic one;
+over it, the pictures no control shows go, shown longest ago first) and are served for 30 minutes
+(`cx.images().set_max_age(Duration)`): after that the next control showing one loads it again, so a
+picture updated on its server shows. `cx.images().clear_source(url)` drops one at once.
+
+At most 5 pictures load at once (`Images::MAX_IN_FLIGHT`); the rest wait in line, the ones a
+control shows first, preloads last. A load nobody waits for anymore (a recycled cell moved on to
+another item while its picture loaded) is dropped: taken out of the line, or, if it is already
+loading, stopped, its slot going at once to the next picture; the picture loads again if a control
+asks for it later. Preloads are kept. While a scroll flings faster than its
+`velocity_image_loader_lock` (2500 points a second), downloads from the web wait; pictures already
+on the device (the disk cache, local files) load at once, as at rest.
+
+With the `http` feature, pictures downloaded from the web are also kept on disk between app starts
+and loaded from there, on every platform except the browser (which has its own HTTP cache): the
+original files in a `drawnui-images` folder of the platform's cache folder, 250 MB, the least
+recently used deleted first, nothing expires. Settings: `Images::set_use_disk_cache(false)` turns it
+off, `Images::set_disk_cache_max_bytes`, `Images::set_disk_cache_folder` (before the first picture
+loads), `Images::clear_disk_cache()` (all on `drawnui::Images`).
+
+Pictures that arrive together (a list slowing down after a fling) are handed to their controls over
+the next frames, nearest to the screen first, at least one a frame, while their decoded bytes fit the
+frame's GPU upload budget: their first draw copies them to the GPU, and a burst of them in one frame
+would make it late. A picture already loaded shows at once. `drawnui::set_image_upload_budget_ms(ms)`
+sets the budget (default 2 ms; 0: every picture at once).
+
+GPU memory: Skia keeps uploaded pictures, cache surfaces and other GPU resources up to a budget of
+3 screens of 4-byte pixels, the screen being the largest area the app can draw in (the monitor its
+window is on, the browser's screen, a phone's screen without its system bars): 27 MB on a
+1080 x 2186 phone area, 42 MB on a 2560 x 1440 monitor. Measured on an Android phone with photo
+lists and feeds, 3 screens keep the same frames and placeholders as larger budgets with less GPU
+memory. What lies past the budget that nothing uses is freed. `drawnui::set_gpu_resource_cache_bytes(bytes)` sets another budget (0:
+Skia's own 256 MB; -1: the default); every GPU platform applies it at its next frame.
+
+## Cache types
+
+`use_cache`: `Operations`, `OperationsFull` (records the canvas clip, for a control that paints
+outside its rect), `Image` (an offscreen surface on the GPU; `GPU` is the same), `ImageComposite`
+(`ImageCompositeGPU` the same), `ImageDoubleBuffered`. On the desktop ImageDoubleBuffered bitmaps
+are made by worker threads in CPU memory: the last bitmap shows while the next one is made, the very
+first frame shows a placeholder (the background color or a faint gray); caches on the GPU inside it
+are painted live into its bitmap, post-render effects and backdrops are left out. In the browser it
+is made in the frame, as Image. A lost GPU / WebGL context is handled by the engine and its hosts:
+caches are made again, nothing to do in the app.
+
+## Transforms, 2D and 3D
+
+Applied at render around the arranged box: layout never changes, and the control's own cache stays
+valid while it moves or turns (it is not recorded again). The names are DrawnUI's in snake case.
+
+2D:
+- `translation_x` / `translation_y` (points), `rotation` (degrees, clockwise), `scale_x` /
+  `scale_y` (`scale` sets both; `scale_x(-1)` mirrors), `skew_x` / `skew_y` (degrees), `opacity`.
+- `anchor_x` / `anchor_y` set the pivot as a fraction of the box (0.5, 0.5 = center; 0, 0 = top left).
+- Taps land on the drawn control, not on its layout box (the inverse of its render matrix).
+- One-shot animations: `cx.translate_to`, `cx.rotate_to`, `cx.scale_to`, `cx.fade_to`; each stops its
+  own previous run; chain with `cx.on_finished`. Any other value:
+  `cx.start_animator(id, ValueAnimator::new(from, to, ms, easing), |v, cx| ...)`, or
+  `cx.animate(id, ms, easing, |t, cx| ...)` for a 0..1 progress.
+
+3D (perspective built in, no shader or matrix of your own; measured headless at scale 1):
+- `rotation_y` turns around the vertical axis (a card flip, a door). A 200 x 200 square at 50 draws
+  131 wide, the near edge taller than the far one (230 vs 177 px). Positive brings the left edge
+  toward the viewer.
+- `rotation_x` turns around the horizontal axis: at 40 the square draws 155 tall, the bottom edge
+  nearer (225 wide vs 180 at the top). `rotation` stays the flat turn; `rotation_z` turns flat the
+  same way, after the 3D turns. They combine: `rotation_x(16).rotation_y(20).rotation(-6)` is a card
+  lying on a table.
+- `anchor_x` / `anchor_y` are the hinge: with `anchor_x(0)` a `rotation_y` turn keeps the left edge
+  in place (a door).
+- Past 90 a control shows its content mirrored, as its back: at `rotation_y(180)` a bar drawn at the
+  left shows at the right. For a real back side, show a second face while
+  `cos(rotation_x) * cos(rotation_y) < 0` and mirror it (`scale_x(-1)` for a Y turn, `scale_y(-1)`
+  for an X turn) so it reads right.
+- `translation_z` is depth: positive moves the control toward the viewer and draws it bigger,
+  negative farther and smaller, turned or flat. Scale = 576 / (576 - z) (576 px = the camera
+  distance): -300 = 0.66x, +150 = 1.35x, +300 = 2.09x.
+- Cached content under a turn, a scale or a skew is drawn smooth: a cache bitmap is blitted with
+  linear sampling and mipmaps once anything distorts it (its own transform, an ancestor's, or the
+  picture it is recorded into), with an antialiased border; only moved, it is copied pixel for pixel.
+  A picture cache (`Operations`, the default of SkiaShape and SkiaLabel) holding cache bitmaps is
+  recorded again once when it starts or stops being distorted, not on every frame. A cached bitmap
+  drawn bigger (`translation_z` toward the viewer, a scale up) looks soft: it holds the pixels of its
+  flat size.
+- Gestures go through the 3D matrix: a horizontal `SkiaScroll` inside a tilted card scrolls with a
+  sideways swipe, and a tap picks the item under the finger.
+- `Perspective1` / `Perspective2` of DrawnUI are not there.
+
+## Data from other threads (Waker)
+
+The tree lives on the UI thread; never touch it from another thread. A thread that produces data
+for a control (camera frames, a sensor, a download) keeps the data in its own shared slot (a
+`Mutex` or an atomic) and calls `waker.invalidate(id, Dirty::DRAW)`; the control takes the data
+in `paint` (or in `on_props_changed` for `Dirty::APPLY`). Get the `Waker` from `Cx::waker()` or
+`Ui::waker()`; it is `Send + Sync + Clone`. The marks are applied at the start of the next frame,
+a removed control is skipped, and a burst of calls before that frame wakes the loop once. Call it
+once per new piece of data: every call is a frame, and nothing is drawn while no data comes.
+In the browser there is no other thread: the page script that hands data to the app (an exported
+function) calls the `requestFrame` that `DrawnUi.start` returns, after `invalidate`.
+
+## Textures from outside Skia (camera, video)
+
+A control draws a texture made elsewhere through `PaintCx::gpu()`, in its `paint`. It answers
+`None` on the CPU and while the control is recorded for a worker thread (inside an
+ImageDoubleBuffered cache: no GPU texture may go there), so keep such a control out of cached
+parents and give it no cache. `Gpu::backend()` says which import applies: `import_gl_texture`
+(OpenGL, OpenGL ES, WebGL2; `GlTarget::ExternalOes` for Android camera frames),
+`import_metal_texture` (macOS, iOS), `import_vulkan_image` with `vulkan_handles()` (Android). The
+imports are `unsafe`: the image borrows the texture, so keep the texture alive and unchanged until
+`completed_serial()` reaches the `frame_serial()` of the frame that drew it (asking for the serial
+is what makes that frame report; frames finish in order). After own GL calls while painting, call
+`reset_gl_state()`. A new GPU context (`epoch()` changed) means importing again. On Android with
+Vulkan, `vulkan_handles().hardware_buffers` says whether AHardwareBuffers can be imported; Skia
+does not sample YCbCr images yet, so a camera frame in the device's own YUV format goes through
+OpenGL ES (`GlTarget::ExternalOes`, `Ui::gpu_backend(GpuBackend::OpenGl)`) or an RGB buffer.
+
+In the browser a page script makes the texture (a camera's `<video>` uploaded with `texImage2D`):
+`DrawnUi.start(...)` returns `{ module, requestFrame }`; `module.GL.currentContext.GLctx` is the
+WebGL2 context, `const id = module.GL.getNewId(module.GL.textures); module.GL.textures[id] = tex;`
+gives the id `import_gl_texture` takes, and the app's own `#[unsafe(no_mangle)] pub extern "C" fn`
+functions are `module._name`. The script calls one of them with the id (or "a new frame is
+there"), then `requestFrame()`. In `paint`, call `reset_gl_state()` before drawing it: the script
+changed GL state behind Skia. After a lost WebGL context (`epoch()` changed) make the texture again.
+
+The script puts back exactly the GL state it changed (read it with `getParameter` first):
+emscripten keeps its own copy of some of it, the PIXEL_UNPACK_BUFFER binding and the unpack
+alignment, and Skia's later uploads go through emscripten, so a binding left behind makes them read
+from the wrong buffer. `reset_gl_state()` resets only Skia's own cache.
+
+A second WebGL context (a recorder at another size) works in the same module:
+`const h = module.GL.registerContext(gl2, { majorVersion: 2 })`, then `module.GL.makeContextCurrent(h)`
+around the calls into it; Skia's `gpu::gl::Interface::new_native()` and `gpu::direct_contexts::make_gl`
+use whichever context is current. Save `module.GL.currentContext.handle` first and make it current
+again before returning; drop that context's Skia objects while it is current. To encode its frames
+with WebCodecs, make the frame from the canvas itself (`new VideoFrame(offscreenCanvas, { timestamp })`):
+Chrome refuses one made from `transferToImageBitmap()` when the WebGL context has `alpha: false`.
+
+## GL work off the UI thread (shader programs)
+
+Compiling and linking a GL shader program can hold a frame for 70 to 300 ms. `Gpu::gl_worker()` (from
+`PaintCx::gpu()`) gives a thread with its own GL context in the share group of the frame's context,
+on Windows and Linux OpenGL and Android GL; `None` elsewhere (Metal, Vulkan, the CPU, the web: there
+use `KHR_parallel_shader_compile`). `worker.submit(|load| ...)` runs the job there, `load(name)`
+giving its GL functions; the returned `GlTicket` turns `is_done()` once the GPU finished it, and the
+program, buffer or texture it made is then used on the frame's context. Poll the ticket after frames
+and draw the object once it is ready. `is_lost()`: the job never ran (the driver refused the
+worker's context), do the work in the frame instead; `ticket.epoch() != gpu.epoch()`: the objects
+died with a lost context, make them again. The first `gl_worker()` call makes the context (about
+15 ms, once): ask for it while the app loads. Jobs run one at a time, in order, and never use Skia.
+
+Work after frames that belongs to no control (a loading screen compiling the shaders of models
+that do not exist yet): `cx.queue_gpu_task(|g| ...)` is called after frames with the GPU context
+(`g.gpu`, its `gl_worker()` included), the same budget as `Control::idle_gpu`, and answers the
+same (`Wait` / `Later` again after the next frame, `Worked`, `Done` removed). Frames are asked for
+only while tasks wait; without a GPU context tasks are never called.
+
+## A subtree at its own scale (recording overlays)
+
+A control can lay one child out at another size and scale than the screen's, e.g. an overlay
+burned into recorded video: `cx.measure_child_scaled(child, w, h, scale)` in `measure` and
+`cx.arrange_child_scaled(child, rect, scale)` in `arrange`, the same way every time (a control
+has one layout). In `paint`, `cx.record_child(child, bounds)` gives a `Picture` of it (no GPU
+textures inside, safe to replay on another thread or GPU context); record it again only when
+`cx.child_base(child).content_epoch()` moved. To preview it, draw that picture scaled into the
+control's rect. Such a child is off screen: it is never painted on the screen, takes no gestures
+and is left out of accessibility.
+
+## Device rotation (camera stills, recording)
+
+How the device is held, whatever the screen shows (an app locked to portrait still knows):
+`cx.device_rotation()` is 0, 90, 180 or 270 degrees clockwise from the device's natural position
+(90 = left side up, DrawnUI's LandscapeRight; 270 = LandscapeLeft), snapped at 45 degrees; a device
+lying flat counts as 0. Mobile hosts read the motion sensor only while a mounted control listens:
+`Build::listen_device_rotation()` (or `Cx::listen_device_rotation(id, on)`), and that control's
+`Control::on_device_rotation(cx, degrees)` runs once per new value. Turn a photo by the value read
+when it was taken; read it when a recording starts and keep it. The desktop and the browser always
+answer 0.
+
+## Gestures in the browser
+
+`Ui::gestures(GesturesMode::Lock)` (DrawnUI `Canvas.Gestures`) makes the canvas own every touch:
+no page scroll, rubber band, iPhone Safari pull-down or text selection starts on it, while taps
+still reach the soft keyboard and the accessibility overlay. Use it for full-screen apps and games.
+`Enabled` (the default) leaves the page what the app does not use (the wheel) and the page's CSS
+decides touch panning. Native hosts ignore it.
+
+## Pinch and turn (two fingers)
+
+The first finger drives the pointer as always. While a second one is down, every Panning carries
+`gesture.manipulation` (DrawnUI's `Manipulation`): `scale` is the fingers' spread now over the
+previous move minus 1 (zoom by multiplying `1.0 + scale`), `rotation` the degrees turned since the
+previous move, `scale_total` / `rotation_total` their sums since the finger count changed,
+`center` the middle of the fingers in canvas pixels, `touches_count`. `gesture.touches` counts the
+fingers on every press gesture. A second finger makes the press no tap and no long press. Take the
+Down (`Handled::Yes`) to own the press, then read `manipulation` on its Panning. Android, iOS and
+the browser send the other fingers; in the browser use `GesturesMode::Lock` so the page does not
+zoom instead. Tests: `Headless::pinch(center, from, to, duration_ms, steps)`.
+
+## App menu: bar when wide, hamburger drawer when narrow
+
+The rules are engine-wide (drawnui skill, "An app menu"). In Rust: the drawer is `SkiaDrawer::new().direction(DrawerDirection::FromLeft).header_size(0.0)` with a width of min(320, 85% of the window) and `vertical_options(LayoutOptions::Fill)`, inside an overlay layer above the page that also holds the dim layer; open and close with `is_open` (`set_is_open` / `open()` / `close()` on its `Mut`), follow a finger closing it with `on_is_open_changed`, and hide the layer in `on_state_transition_complete(false)`. Its content is a header plus a vertical `SkiaScroll` with every menu under its name. Never open the narrow menu as one `open_popup_window` dropdown: it runs off a short window. Keep `open_popup_window` for the wide bar's dropdowns.
+An empty submenu keeps its line's look and its "›", and opening it does nothing (check its lines before opening a level); only the drawer shows a dimmed placeholder line under its caption.
+
+## Popup windows (context menus, dropdowns)
+
+`cx.open_popup_window(content, anchor, options)` shows any controls over everything and returns a
+`PopupId`. On the desktop (Windows, macOS, Linux on X11) the popup is a window of its own, so it can
+open past the edges of a small app window, the way native menus do: frameless, always on top, no
+taskbar or Dock entry, on the monitor where it opens, at that monitor's scale. On Windows it never
+takes the activation, so the app keeps the keyboard. In the browser, on Android and iOS, and on
+Wayland it is drawn on the canvas and kept inside it. The code is the same everywhere.
+
+```rust
+// A right-click menu where the click was.
+ui.on_context_menu(|app: &mut App, menu, cx| {
+    app.popup = Some(cx.open_popup_window(my_menu(), menu.location, PopupWindowOptions::default()));
+    true
+})
+// A dropdown below its button: anchor it to the control.
+SkiaButton::new("Fruit").assign(&mut app.fruit).on_tapped(|_me, app: &mut App, cx| {
+    app.popup = Some(cx.open_popup_window(fruit_list(), app.fruit, PopupWindowOptions::default()));
+})
+// An item picks and closes.
+.on_tapped(|_me, app: &mut App, cx| {
+    if let Some(popup) = app.popup.take() {
+        cx.close_popup_window(popup);
+    }
+})
+```
+
+- The anchor is a point (canvas points, e.g. `menu.location`), a `Rect`, or a control (a handle or a
+  `ControlId`). A point opens the popup with its top-left corner there. A rect or a control opens it
+  below, left edges together. Where the screen ends, it opens on the other side.
+- Size: what the content measures to, or `options.size` in points. A popup taller than the screen is
+  cut to the screen, and its content is measured again inside it, so a scroll in it scrolls.
+- Round corners and shadows: a popup window drawn on the GPU (the default) is opaque on Windows with
+  some GPUs and on Linux X11, so the corners outside a round panel show dark. On Windows set
+  `PopupWindowOptions { cpu: true, .. }`: the popup is drawn on the CPU into a window with per-pixel
+  alpha, and the desktop shows through where nothing is drawn. It suits menus and dropdowns; a large
+  popup that animates costs a CPU upload per frame. On macOS the window is transparent either way
+  (`cpu` changes nothing there); on X11 it stays opaque.
+- `PopupWindowOptions { on_canvas: true, .. }` draws it on the app's canvas, inside the window, also
+  on the desktop. The browser, phones and Wayland always draw popups on the canvas.
+- It closes on a press outside it (that press reaches nothing, as with a native menu; a right click
+  outside still asks for a context menu, so the next menu opens there), on the wheel outside it (which
+  still scrolls what is under the mouse), on Escape, when the app loses the keyboard to another app,
+  when the app's window is moved, resized or minimized, and on `cx.close_popup_window(id)` / `cx.close_popup_windows()`.
+  `Ui::on_popup_window_closed(|app, id, cx| ..)` runs for every popup that closed, whatever closed it:
+  a menu bar unselects its title there.
+  When it closes, the keyboard goes back to the control that opened it (the control it is anchored
+  to, else where the keyboard was as it opened), unless the keyboard went elsewhere meanwhile.
+- Menus and dropdowns with round corners: `PopupWindowOptions { cpu: true, .. }`, so on Windows the
+  corners show what is behind them.
+  With `PopupWindowOptions { close_on_pointer_leave: true, .. }` it also closes once the mouse has been
+  outside both the popup and the app's window for 300 ms. `cx.is_popup_window_open(id)` says if it is
+  still open.
+- Its content is part of the app's tree: the same state, fonts and handlers. Taps, hover, the wheel and
+  screen readers work as in the window, and Tab stays inside the top popup. Give menu items
+  `accessibility_role(Aria::MENU_ITEM)`.
+- An open popup that does not change costs no frame time: it is drawn again only when its content
+  changes.
+- `SkiaShell`'s `open_popup` is a different thing: content centered over a dimmed page, inside the app.
+- Tests: `Headless::popup_windows(true)` plays a desktop host. Then `popup_window_requests()`,
+  `place_popup_window(id, width, height, scale, offset)`, `draw_popup_window(id, w, h)`,
+  `popup_tap(id, x, y)` and `popup_hover(id, at)` drive the popup's window. Without that call, popups
+  are on the canvas, as in the browser.
+- A menu line that opens a system dialog (a file picker): close the menu with
+  `cx.close_popup_window(menu)`, then open the dialog in the same handler (`rfd::FileDialog::new().pick_file()`).
+  The closed popup's window leaves the screen at once, so the dialog shows with nothing over it.
+- On Windows a popup window is owned by the app's window: it stays above that window, and dialogs and
+  other apps' windows come in front of it.
+
+### Desktop menu bar
+
+A row of titles with `Aria::MENU_BAR`, each title an `Aria::MENU_ITEM` that opens its menu below it
+with `cx.open_popup_window(menu, title, options)`; the menu has `Aria::MENU` and its lines
+`Aria::MENU_ITEM` (`MENU_ITEM_CHECKBOX` / `MENU_ITEM_RADIO` with `accessibility_is_pressed` for
+toggles). Desktop users expect this, from the mouse and from the keyboard alone:
+
+- **Mouse:** a click opens a menu; while one is open, the mouse over another title opens that one.
+- **Alt alone** puts the keyboard on the bar: the first title lit, no menu open; a text field that had
+  the keyboard gives it up (remember `cx.focused()`, give it back with `cx.focus(...)` on leaving). Alt
+  with the underlined letter opens that menu.
+- **On the bar:** Left and Right go round all titles; Down, Enter or Space open the lit title's menu on
+  its first usable line.
+- **In a menu:** Up, Down, Home and End move through the usable lines only (dimmed lines and separators
+  skipped) and go round at the ends. Right opens a submenu, or the next menu; Left closes the submenu,
+  or opens the previous menu. Enter or Space run the line. Escape closes one level (submenu, menu, then
+  the bar); Alt also leaves. Leaving gives the keyboard back to where it was.
+- **Look:** the keyboard's place (a title, the open menu's title, the lit line) uses the menus'
+  selected look in the accent color, clearly visible; the mouse hover keeps its lighter look. A resting
+  mouse never takes the highlight back while the keyboard drives (a menu opening under it is no move:
+  count real `GestureKind::Pointer` moves with `consume_gestures`), a real move does.
+- **Shortcuts** at the right of each line, working with the menus closed too.
+- **Screen readers:** `set_accessibility_is_expanded(Some(open))` on each title, and the reader follows
+  the lit line: `cx.set_accessibility_focus(line)` whenever the keys move it.
+
+Handle the bar's keys in the app's key handler (`Ui::on_key_down` / `on_key_up`, Alt alone on the key
+up). The canvas's keyboard navigation runs first: when it already pressed the control the keyboard is
+on, the handler sees `event.handled` and skips that Enter or Space. For a plain menu or list that the
+engine walks itself, `.keyboard_wrap(true)` on the group makes the arrows go round. Test the menu keys with popup windows on (`Headless::popup_windows(true)` and the host's
+`place_popup_window`), not only with menus on the canvas.
+
+## Editor caret from code
+
+`set_text`, then `set_cursor_position(usize::MAX)` (after the text) and `cx.focus(Some(editor))`,
+all in one handler, opens a field with the caret after its new text; a field focused from code with
+no caret set gets it at the end too. To put the caret where the user tapped, ask
+`cx.editor_cursor_at(editor, point)` (canvas points, as a gesture's location) and pass the result to
+`set_cursor_position`.
+
+## Tooltips
+
+`.tooltip("Save")` on any control: its text shows in a small bubble when the mouse rests on the
+control for 600 ms, centered 6 points above the control (6 points below it where there is no room
+above), and it stays put while the mouse moves over that control; moving to the next control with a tooltip shows that one at once. The innermost control with a
+tooltip wins. It closes when the mouse leaves, on a press (and stays closed over that control), the
+wheel, a key, or when the content moves under the mouse; a finger never shows one. It takes no
+clicks and is not read by screen readers. On the desktop it is a window of its own, so it can reach
+past the app window. `Ui::tooltip_style(TooltipStyle { .. })` sets colors, font, corner radius,
+padding, max width, the show delay and the follow window, or `content` to build your own.
+`Ui::tooltips_from_accessibility(true)` gives controls without a tooltip their accessibility hint, or
+the accessibility label of a control that shows no text (an icon button). `TooltipStyle { at_cursor:
+true, .. }` opens it at the mouse instead, below and to the right of where it rested (above it where
+there is no room), as the Windows and macOS tooltips do; `offset_x` / `offset_y` move it from where it
+would go. `cx.set_tooltip_style(style)` and `cx.set_tooltips_from_accessibility(on)` change them at
+run time (a theme switch), from the next tooltip shown.
+
+## Mouse cursor
+
+The engine shows the hand over anything with a tapped handler or `accessibility_can_interact`, and
+the I-beam over editable or selectable text. A control of your own picks its cursor by implementing
+`Control::cursor(local)` (`local`: the point in its own space, pixels): `Some(Cursor::Pointer)`,
+`Text`, `ResizeLeftRight` (a splitter between columns), `ResizeUpDown` (between rows) or `Default`;
+`None` leaves it to the engine. A control that is only dragged (a splitter grip) gets no hand from
+the engine: return its resize cursor from `cursor`.
+
+## Key order
+
+Every host hands a key to the focused control first (its own key handling; returning true claims the
+key), then to the canvas's keyboard navigation (Tab stops, Enter / Space on the control the keyboard
+is on, the arrows in a group, slider steps, Escape closing a popup), then to the controls that listen
+to every key (`.listen_keys()`, a `DrawnGame`) and the window-level handlers (`Ui::on_key_down` /
+`on_key_up` / `on_key_char`). Those learn whether navigation used the key: `event.handled` (in the
+browser Tab is the page's, so it covers Enter, Space and the arrows). A game skips handled keys:
+`.on_key_down(|_me, app, cx, e| !e.handled && my_key(app, cx, e))`. On a game screen, turn
+`cx.set_arrows_start_keyboard_navigation(false)` while it plays (back on for menu screens), so its
+first arrow is the game's. When a
+popup window closes with the keyboard in it, the keyboard goes back to its opener, unless the app put it
+somewhere in that frame (`cx.set_accessibility_focus(control)`) or kept it (`cx.keep_accessibility_focus()`).
+
+**A custom control that takes the keyboard on a click** (an emulator screen, a canvas, a game
+field): the canvas gives the focus on the completed tap to the control that took the tap, if it can
+be focused, and clears it for a tap that nothing took. So build it with `.can_be_focused(true)` and
+answer `Handled::Yes` for both `GestureKind::Down` (call `cx.focus()` there) and
+`GestureKind::Tapped`. Taking only the Down gives the focus and loses it again on the same click.
+`cx.focus(Some(id))` from a game loop at start works too. A focused control whose `on_key` returns
+true keeps Tab, Escape and Enter away from the canvas's navigation; leave the function keys to the
+app (return false) so it keeps a way out to its toolbar.
+
+Headless tests of an app with a running game loop: `settle()` and `tap()` panic (the tree never
+settles); step with `frame_after(ms)` and send `ui.pointer(Down / Up)` yourself, Down and Up with
+no frame between for a tap. A font registered with `Ui::font` arrives with `ui.asset(0, bytes)`
+(index in registration order); until then nothing is laid out and keys are dropped.
+
+The Menu key and Shift+F10 (macOS: Shift+F10) open the context menu of the control the keyboard is on,
+as a right click at its center would: the first control up from it with `.on_context_menu(...)`, else
+`Ui::on_context_menu`; `menu.source` is `ContextMenuSource::Keyboard`. A screen reader's "show menu"
+(VoiceOver VO+Shift+M, Narrator / NVDA's context menu command) does the same on its node. This runs in
+the canvas step, so the app's own key handlers see `event.handled`: never open a second menu for the
+Menu key yourself. With no control in keyboard focus the menu opens where the pointer is.
+
+## Closing the app (desktop)
+
+`Ui::on_app_closing(|app, cx| -> bool)` is the app's closing step on Windows, macOS and Linux: it runs
+when the user clicks the window's close button, presses Alt+F4 or Cmd+Q. Return true to let the window
+close, false to keep it open, for example to ask "save first?" in the app's own dialog, and end the app
+later with `cx.close_app()` (it closes without asking again). Without a handler the window closes at
+once. Phones and the browser have no closing step: the system pauses or ends those apps, and
+`close_app` does nothing there. Tests: `Headless::request_close()` plays the close button,
+`take_close_app()` tells whether the app ended itself.
+
+## A picture of the window (Save screenshot)
+
+`cx.take_screenshot(|app: &mut App, shot, cx| ..)` hands the app the next drawn frame of its window:
+`shot.width`, `shot.height` in pixels, `shot.rgba` (8 bits per channel, not premultiplied).
+`shot.encode_png()` gives the PNG file's bytes; it takes a while for a big window, so encode and
+write on a thread of your own, and show the result (a toast) back on the UI thread (see "Data from
+other threads"). Close the menu that
+asked for it first (a ~300 ms animation, then the call), so the picture shows the screen alone.
+Popup windows of their own are not in it.
+
+## Window focus (the app in front or not)
+
+`Ui::on_window_focus(|app: &mut App, focused, cx| ...)` runs when the app's window gets the keyboard
+(`true`) or loses it to another app (`false`), once per change. `cx.window_focused()` reads the last
+value; it is `true` until the host has reported one.
+- Desktop: it follows the window's own focus events, right away. Opening or clicking a popup window
+  of the app is not leaving it.
+- When a click on a window in the background brings it to the front, Windows and macOS give the
+  focus first: this callback runs before that click's Down reaches any control. An app that should
+  only come forward on such a click, and act on the next one, notes the time here and treats a
+  press that comes a few milliseconds later as the activating click. An X11 window manager may give
+  the focus after the click.
+- Browser: window focus and blur. Phones: `true` while the app is shown, `false` while hidden.
+
+## Light or dark system appearance
+
+`Ui::on_system_theme_changed(|app: &mut App, theme, cx| ...)` gets `SystemTheme::Light` or
+`SystemTheme::Dark`: once when the host learns it (at start, before the first frame), then once per
+change (the user switches it in the system settings, or the system follows the time of day).
+`cx.system_theme()` reads the last value, `None` before a host reported one or where the host
+cannot tell. Restyle the app in the handler (its colors, a theme flag in the state); without a
+handler nothing runs and nothing is redrawn.
+- Windows and macOS: from the window. Linux: where the desktop reports it (Wayland), not on X11.
+- Browser: `prefers-color-scheme`.
+- iOS and Android: not reported yet (`None`).
+
+## Designer actions
+
+Declare the states the DrawnUI Designer (and agents through its MCP) can jump the app to, so a
+level, a game state or a dialog is one click away instead of played to:
+
+```rust
+let mut ui = Ui::new(Game::default(), build);
+for level in 1..=20 {
+    ui = ui.designer_action(format!("Levels/Level {level}"), move |game: &mut Game, cx| game.start_level(level, cx));
+}
+let ui = ui.designer_action("Dialogs/Options", |game: &mut Game, cx| game.show_options(cx));
+```
+
+The path's groups come before the name, slash-separated. The same path replaces an action in its
+place; the designer lists them in declaration order. A screen offers its own while shown with
+`cx.add_designer_action(path, |game: &mut Game, cx| ...)` and takes them back with
+`cx.remove_designer_action(path)`. Actions run on the UI thread with the app state; only names and
+closures are kept, nothing runs unless a designer asks.
+
+## 3D models (the drawnui-add3d add-on)
+
+3D lives in its own crate next to drawnui: `drawnui-add3d = "1.0"` in `[dependencies]` and
+`use drawnui_add3d::prelude::*;` (its controls, their `...Build` / `...Set` traits, shapes and looks). A
+glTF 2.0 binary (`.glb`) drawn in 3D inside any layout, from its bytes:
+`SkiaModel3D::new(include_bytes!("assets/boss.glb"))`. It draws through the
+GPU context the UI uses (WebGL2 in the browser; other platforms draw nothing yet), so give it no cache
+and keep it out of cached parents.
+
+```rust
+SkiaModel3D::new(BOSS)
+    .animation("Idle")               // looped from the start (else the file's first)
+    .crossfade_ms(250.0)
+    .view_angles(30.0, 8.0).zoom(0.8)  // camera fits the scene; drag turns it (.orbit(false) off)
+    .assign(&mut app.boss)
+    .on_tapped_3d(|me, app: &mut App, _cx, hit| { me.play_once("Hit"); app.last = hit.material.clone(); })
+    .on_animation_ended(|_me, app: &mut App, _cx, name| app.log.push(name.to_owned()))
+```
+
+From handlers with `cx.get_mut(app.boss)`: `play(name)` loops, `play_once(name)` plays once then blends
+back to the loop that played before, `hold(name)` stays on the last frame, `play_layer` / `stop_layer`
+run another object's animation at the same time, `set_playing`, `set_speed`, `set_auto_rotate`. Parts by
+name: `set_node_visible` / `set_node_translation` / `set_node_rotation` (degrees) / `set_node_scale` /
+`reset_node`, `set_material_color(name, Some(color))` (a configurator's color swatch; `None` = the file's)
+and `set_material_visible`. Names come from the file: `animations()`, `node_names()`, `material_names()`.
+A tap reports the nearest surface under the finger (`ModelHit { node, material, point }`); taps on empty
+space fall through to what is behind. Read: base color and one color texture, one light; no normal or
+metallic maps, no compressed (Draco, meshopt, KTX2) files, no morph targets, 64 bones per skin.
+
+Many objects on one 2D game field: one `SkiaScene3D` layer, not one control per monster. It draws
+every object in one pass and reads each model once:
+
+```rust
+SkiaScene3D::new().model("slime", SLIME).model("coin", COIN).tilt(30.0).fill().assign(&mut app.field)
+    .on_tapped_3d(|me, _app: &mut App, _cx, hit| { me.play_once(&hit.object, "Hit"); })
+// in the game loop, through cx.get_mut(app.field):
+field.add("m7", "slime", x, y, 46.0);          // stands at (x, y) of the layer in points, 46 tall
+field.play("m7", "Walk"); field.set_facing("m7", 90.0); field.set_speed("m7", 1.2);
+field.set_position("m7", x, y);                 // every frame, like a sprite's left / top
+```
+
+Lower objects (bigger y) are drawn in front; the whole layer is one depth among the 2D layers (a
+sprite cannot sit between two of its objects). A still layer asks for no frames.
+
+Made in code, drawn like an illustration (loaders, badges, rewards, likes, confetti): parts from
+`Mesh3D` shapes, flat colors, an outline. Smooth at any size, no model file:
+
+```rust
+let medal = Model3D::new()
+    .part("disc", Mesh3D::cylinder(1.0, 0.22), gold).turned(90.0, 0.0, 0.0)
+    .part("star", Mesh3D::extrude(&star_path, 0.08), Color::WHITE).at(0.0, 0.0, 0.16);
+SkiaModel3D::from_model(&medal).look(Look::Flat).outline(2.5, ink).orbit(false).view_angles(0.0, 0.0)
+// animate from the app: set_view_angles (spin), set_node_translation / _rotation / _scale per part,
+// set_material_color per part, and the control's own scale_to / rotate_to / fade_to.
+```
+
+`Mesh3D::extrude` takes any Skia path (y down), centered; each closed contour is a solid (no holes:
+use `torus` / `lathe` for rings). `lathe(&[(radius, height)], segments)` turns a side profile.
+
+## Sound (the drawnui-audio add-on)
+
+Sound lives in its own crate next to drawnui, `drawnui-audio`, on Windows, macOS, Linux, iOS,
+Android and the browser, in Impulse Tracker's model: numbered channels play samples as notes. It
+needs nothing from the engine: any app adds it.
+
+```toml
+drawnui-audio = "0.1"
+```
+
+```rust
+use drawnui_audio::{Audio, Layout, Loop, Note, Sample};
+
+let audio = Audio::open()?;                    // the default output device
+let brick = Sample::decode(&bytes)?;           // WAV, MP3, OGG Vorbis, FLAC, decoded once
+let music = Sample::streamed(music_bytes)?;    // decoded while it plays
+audio.channel(0).set_reserved(true);           // the music's own channel
+audio.channel(0).play(&music, Note { looped: true, ..Note::default() });
+audio.play(&brick, Note { pan: Some(-0.5), volume: 0.8, ..Note::default() });   // next free channel
+let ch = audio.channel(2);
+ch.set_volume(0.7); ch.set_pan(0.3); ch.set_muted(false); ch.set_solo(false);
+ch.play(&brick, Note { speed: 1.5, ..Note::default() });   // a fifth up
+ch.set_speed(1.2); ch.set_note_volume(0.5); ch.stop();      // slides, fades, note cut
+```
+
+- Channels: `audio.set_channels(n)` (1 to 64, 16 at first); each plays one note, a new note cuts
+  it, `Note::keep_previous` lets it ring on in the background (IT's "continue"). `audio.play` takes
+  the first free channel that is not reserved, else the one whose note started first.
+- Samples play at their own pitch on any output (any file rate, cubic interpolation); loops with
+  `sample.with_loop(Loop::Forward { start, end })` or `Loop::PingPong`; `Note::start` is the sample
+  offset; `Sample::from_frames(frames, Layout::Mono, rate)` for sound made in code.
+- Panning: -1 left, 1 right; a mono sample has equal power (full in both at the center), a stereo
+  one is balanced.
+- Streams the app pushes (an emulator's sound chip): `audio.stream(Layout::Mono, 100)`, then
+  `push(sample)` per sample (no allocation, no lock) or `push_slice`; it plays silence when dry and
+  drops beyond its room. Keep `queued_ms()` at 50 to 80 ms by making one step more or less, and slow
+  down only while the output is pulling (the queue dropped since the last frame): a paused, stalled
+  or null output (`Audio::null` with no `render`) keeps the queue full, and a loop that holds back
+  whenever it is high stops for good.
+- Generators: `audio.generator(Layout::Mono, |buffer| ...)` fills each buffer on the audio thread
+  (the page's thread in the browser): short, no locks, no allocation. Drop the handle to remove it.
+- Streams and generators run at `audio.sample_rate()`; `audio.speakers()` is the output's channel
+  count. `audio.set_volume` is the master volume.
+- Sound plays on its own thread and needs no frames: it keeps playing while the window is minimized,
+  covered or in a hidden tab, where DrawnUI draws no frames and the CPU rests. Work that must go on
+  then (a player moving to the next track, an emulator making its sound) runs off the frame loop, on a
+  thread or inside a generator; frame loops and game loops stop with the frames.
+- A game that must keep going while hidden (an emulator feeding its sound chip, game time):
+  `DrawnGame::new().allow_in_background(InBackground::Loop)`. Its loop keeps running at the
+  display's rate with the real time between ticks; nothing is laid out or drawn, every other loop
+  and animation sleeps, and the first frame after the window shows again draws the current state.
+  Default `InBackground::None`: the loop sleeps with the rest. Browser: Chrome runs it at full rate
+  in a hidden tab while the page plays sound (measured 59 ticks a second); a silent hidden tab gets
+  one tick a second. Phones keep an app running in the background only with a background mode the
+  app declares itself (iOS audio background mode, an Android foreground service).
+- Visibility reports a minimized desktop window too, so pausing there silences a music player.
+  Pause where the platform expects it (phones), e.g.
+  `.on_visibility_changed(|app: &mut App, visible, _cx| if cfg!(any(target_os = "android", target_os = "ios")) { app.audio.set_paused(!visible) })`.
+  When the playing device goes away (headphones unplugged), the output opens the default device again.
+- Browser: sound may start only after the user's first click, tap or key on the page. The output
+  opens its audio inside that gesture, at 48000 Hz stereo, with a clean console; until then
+  `is_running()` reads false. The add-on links emscripten's OpenAL (Web Audio) by itself: no flag in
+  `.cargo/config.toml`. Music: prefer `Sample::streamed` (decoding happens on the page's thread).
+- Feature `files` (on by default) brings the decoders (about 650 KB in a browser build); an app that
+  only pushes streams sets `default-features = false`.
+- Linux builds need the ALSA headers (`libasound2-dev` on Debian and Ubuntu).
+- Tests: `Audio::null(rate, speakers)` has no device; `render(frames)` mixes everything on the spot
+  and returns the samples, `recorded()` all of them.
+
+## Add-on controls (controls in another crate)
+
+A control made in another crate implements `Control` and gives its builder and handler methods as
+traits (`trait MyBuild for Build<MyControl>`, `trait MySet for Mut<'_, MyControl>`), as drawnui's own
+`...Build` / `...Set` traits do: Rust lets no crate add inherent methods to drawnui's types. What
+drawnui offers it:
+- A frame loop of its own while it moves: `cx.start_frame_loop(id, tick)` where
+  `fn tick(id, time_ms, state: &mut dyn Any, cx) -> FrameTick { keep, state_touched }`;
+  `cx.stop_frame_loop(id)`. No frames are asked for while none runs. From `on_props_changed(cx)`, or
+  from a gesture through `gesture_cx.cx()`.
+- The app's handlers with the app state: store them as `Box<dyn FnMut(&mut Mut<'_, MyControl>, &mut dyn
+  Any, &mut Cx, ...)>`, wrap the app's typed closure with `downcast_state::<S>(state)`, and call them
+  inside `cx.with_control::<MyControl, _>(id, state, |me, state, cx| ...)` (the control is out of the
+  tree meanwhile, as for any handler); answer `state_touched: true` when one ran.
+- The GPU while painting: `PaintCx::gpu()` (import textures made outside Skia; `reset_gl_state` after
+  own GL calls). `drawnui-add3d` is the worked example.
+
+## Clipboard
+
+`cx.set_clipboard(text)` copies plain text, `cx.request_paste()` asks for the clipboard's text,
+which comes to the focused control as typed text; `SkiaEditor` uses both for Ctrl / Cmd + C, X and
+V. Windows, macOS, Linux (X11 selections, also on Wayland desktops), iOS and the browser. Android:
+not yet.
+
+## Switching input off
+
+`responds_to_gestures(false)` is the one switch that turns a control off for the user: a button,
+switch, checkbox, radio, slider, scroll, drawer or carousel. A tap on a switched-off button, toggle or
+radio stops there and does nothing (no pressed look, no `on_tapped`, `on_down` or `on_up`); moves, the
+wheel and hover pass on, so a scroll under it still scrolls. Keyboard and screen readers see it
+disabled (no Tab stop, reported unavailable), and a change at run time reaches them. A scroll, drawer
+or carousel that is off only stops moving itself: its content still takes taps. SkiaButton's old
+`is_disabled(true)` / `set_is_disabled(true)` still work but are deprecated; code that read the
+button's `p.is_disabled` field reads `p.responds_to_gestures` (its opposite) since 0.1.0-preview.9.
+
+## Touch on iPhone: a slow drag may stall, then jump
+
+On iOS a slow drag can stop for a few seconds and then jump to where the finger is: the system holds
+the touch's moves while it decides whether it is a system swipe (home, Control Center, back). Native
+apps see the same; it is not an engine bug. Do not smooth or drop the first move that arrives after
+the stall: it is where the finger really is.
+
+## Label gradients
+
+A SkiaLabel's `fill_gradient` goes to one place. With a background (`background_color` with alpha
+above 0) it fills the background and the glyphs keep `text_color`; without one it colors the glyphs
+(`gradient_by_lines` spans each line or the whole text box). For gradient glyphs on a colored card,
+put the color on the card, not on the label.
+
+A gradient's `light`: below 1 multiplies every channel (darker); above 1 multiplies each color's
+HSL lightness, up to full lightness, with hue and saturation kept, so `light = 1.4` gives a brighter
+color of the same tone.
+
+## Screen readers: name every control
+
+Screen readers (Narrator, VoiceOver, TalkBack, Orca, browsers) read the controls' roles, names and
+values. A switch, checkbox, slider or progress bar has no text of its own: give each one an
+`.accessibility_label("Wi-Fi")` that says what it controls, never its role ("Switch" is read twice).
+A slider's or progress bar's value goes out as a value (number, range, step) and VoiceOver / TalkBack
+adjust a slider by its step. A custom range control implements `Control::accessibility_value` (and
+`accessibility_set_value` when it can be set). Every SkiaScroll pages for VoiceOver's three-finger
+swipe (iOS) and TalkBack's scroll actions; a screen reader moving onto a node off screen scrolls it
+into view. Give a container a role (`Aria::LIST`, `Aria::TOOLBAR`...) when its items form a group:
+arrow keys then move inside it and it is one Tab stop. The role can sit on a wrapper around the
+layout that holds the items (a menu panel shape around a column); a menu or list whose items sit in
+several columns, after a title, moves through them in reading order. A popup with a group in it (a
+menu, a dropdown list) takes the keyboard as it opens, on its current choice (a radio, option or tab
+item with `accessibility_is_pressed(Some(true))`; a checkbox item that is on does not count), else
+its first item (in a window of its own: once its window shows); while it is open, Tab goes round it.
+`.keyboard_wrap(true)` on the group (the menu) makes the arrow keys go round, last item to first and
+back. `cx.set_accessibility_focus(control)` moves the keyboard and screen-reader focus to a control
+from app code, for a custom menu that moves its own highlight; a control not drawn yet gets it once
+it is.
+
+Dialogs: `.accessibility_modal(true)` on the control that is a dialog (the shell's popups and modals
+have it already). While it is drawn on top, screen readers get only the dialog (role dialog unless
+you set one, named by its `accessibility_label`), Tab goes round inside it, the keyboard goes to its
+first item when it opens (if the keyboard was in use) and back to where it was when it closes. A
+control behind it that still holds the keyboard counts as no focus: Enter does not press it.
+
+`Ui::arrows_start_keyboard_navigation(true)` (off by default): while nothing has the keyboard, the
+first arrow key starts navigation, Down / Right as Tab, Up / Left as Shift+Tab; a control that
+handles the arrows itself (a game) keeps them. When the control the keyboard is on leaves the
+screen, the keyboard follows the screen reader if one runs, else it goes to nothing and the keys are
+the app's again. `Ui::has_no_keyboard_focus()` tells whether nothing has the keyboard.
+
+## Rendering mode (GPU or CPU)
+
+`Ui::rendering_mode(RenderingModeType)`, DrawnUI's `Canvas.RenderingMode`, read once before the
+first frame. `Accelerated` (the default) draws on the GPU: WebGL2, OpenGL or Metal. `Default` draws
+every frame on the CPU, caches are CPU bitmaps; the desktop and mobile hosts then put the frame on
+the window, the browser through a 2D canvas context. A browser that refuses WebGL2 draws on the CPU
+whatever is set (a console warning says so). CPU frames cost much more at large sizes (in the
+browser about 50 ms for a 1968 x 1174 frame while scrolling): keep Accelerated unless the GPU is the
+problem.
+
+## No console window in release
+
+A Rust exe is a console program by default: started outside a terminal, Windows opens a console
+window next to the app. The library cannot change that; the app's `main.rs` can:
+
+```rust
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+```
+
+Release builds are then a plain Windows app; debug builds keep the console for logs and panic
+messages. A release build no longer shows anything printed (frame-timing lines, warnings, panic
+text): keep the console in tools that report through it (benchmarks).
+
+## Text columns in a label (hex dumps, tables in a mono font)
+
+A `SkiaLabel` folds a run of spaces into one, so columns built with spaces lose their alignment
+(a hex dump's double gap, a disassembly's indent). Put no-break spaces (`'\u{A0}'`) where the
+spacing must hold; with a monospaced font registered by `Ui::font` the columns then line up exactly.
+
+## When frames are drawn
+
+A frame is drawn only when something asks for one: a control marked dirty, an input event, a
+running animator or `cx.action_on_tick` loop, `Waker::invalidate` from another thread. A still
+screen asks for no frames, and neither does a phone app in the background (on Android no vsync
+callback is requested). DrawnUI for .NET also has `Super.OnFrame`, a tick every refresh while the
+app shows; there is no such global tick here. Work that must run every frame is an
+`action_on_tick` loop, a timer is `cx.after`, and app-wide pause / resume is
+`Ui::on_visibility_changed`.
+
+## A loop that must run under SkiaShell pages (emulators, simulations, audio)
+
+The frame loop of a hidden control pauses (`DrawnGame`, animators: C# `IsHiddenInViewTree`), and
+`SkiaShell` hides its root once a page has slid over it. A `DrawnGame` inside the shell's root
+therefore stops while a page shows. When the work must go on (an emulator a debugger page looks
+at), put the `DrawnGame` around the shell (and the app's bar) instead; it draws nothing itself, so
+the pages cost no extra drawing, and the root's own controls repaint only when they mark themselves.
+
+## A control's own handler: change it through `me`
+
+While a handler of a control runs (`on_tapped`, `on_hovered`, `on_key_down` ...), that control is
+out of the tree: `cx.get_mut(its handle)` returns `None` for it. A shared "restyle every button"
+function called from the tapped button's handler therefore restyles all the others and silently
+skips the tapped one. Set the tapped control's own look through `me` in its handler (or let a frame
+tick restyle from state afterwards). When the change comes from a function that other paths call
+too (a Send button and Enter in its field both "send"), make the change in
+`cx.postpone_before_draw(move |_app, cx| ...)`: it runs after the handler, with the control back.
+
+## Toast, popup and tab bar looks for the whole app
+
+`SkiaShell` reads its looks from app-wide defaults each time it shows something, as C#'s static
+`SkiaShell.ToastBackgroundColor` and friends. Set them once at startup, before the first toast:
+
+```rust
+SkiaShell::set_defaults(ShellDefaults {
+    toast_background_color: Color::from_rgb(0x2B, 0x30, 0x35), // a surface that shows on a dark page
+    toast_text_font: "FontText".into(),
+    popups_animation_speed: 200.0,
+    ..SkiaShell::defaults()
+});
+```
+
+Fields: toast background, text color, font, weight, size and margins; the dim color, blur and
+open / close time of popups and modals; the tab bar's selected and other captions. The default
+toast is `#CC000000`: on a near-black page its slide up is hard to see, so a dark theme gives
+toasts a lighter surface here. `PopupOptions::background_color` still overrides the dim for one popup.
+
+## Image effects: one color effect per picture, Recolor for themed art
+
+`SkiaImage` (and `SkiaImageTiles`) take one color effect, `add_effect(SkiaImageEffect::...)`,
+whose amount is the property of the same name: `Tint` (`color_tint` + `effect_blend_mode`),
+`Darken` / `Lighten`, `Grayscale`, `Sepia`, `InvertColors`, `Contrast`, `Saturation`,
+`Brightness`, `Gamma`, `TSL`, `HSL`, `Custom` (`paint_color_filter`), `Recolor`; `blur` comes on top.
+
+`Recolor` repaints a picture in one color while keeping its light and shade: each pixel becomes
+`color_tint x ((luma - 0.5) x contrast + 0.5)` (luma = 0.30 R + 0.57 G + 0.13 B, alpha kept). Use it
+to theme gray or single-color art (bricks, icons, tiles) from one asset: one picture, any palette.
+`contrast` (default 1) spreads dark and light apart; a transparent tint shows the picture as it is.
+
+```rust
+SkiaImage::new("brick.png")
+    .add_effect(SkiaImageEffect::Recolor)
+    .color_tint(Color::from_rgb(190, 140, 45))
+    .contrast(1.6)
+```
+
+On `SkiaImageTiles` the effect covers the whole tiled picture at once (one layer), so every tile
+matches.
+
+## Several DrawnUI previews on one web page
+
+`DrawnUi.start` runs once per page, so a page with several live previews (cards in a grid, each
+its own effect) gives each one an iframe of a small host page that picks its view from the hash
+(`fx.html#halo`). Download and compile the wasm once in the parent page and hand the compiled
+module to every frame through emscripten's `instantiateWasm`:
+
+```js
+// parent page
+window.appWasm = fetch('app.wasm?v=<hash>').then(r => r.arrayBuffer())
+  .then(async bytes => ({ bytes, module: await WebAssembly.compile(bytes) }));
+// each frame
+const shared = parent !== window && parent.appWasm;
+const options = shared ? { instantiateWasm(imports, done) {
+  shared.then(async ({ module, bytes }) => {
+    try { done(await WebAssembly.instantiate(module, imports), module); }
+    catch (e) { const r = await WebAssembly.instantiate(bytes, imports); done(r.instance, r.module); }
+  });
+  return {};
+} } : {};
+DrawnUi.start({ canvas, create: () => createApp(options), history: false });
+```
+
+Measured with four previews (a 5.6 MB wasm, 2.2 MB compressed): Chromium reuses its HTTP cache
+across the frames, WebKit downloaded the wasm once per frame (11 MB) and drew its first frames
+after 6 to 8 s; with the shared module both engines download it once and every preview draws in
+under 1.2 s from page start. Browsers run no frames in an iframe that is off screen: a preview
+below the fold draws its first frame when it scrolls in, so measure first frames without scrolling.
+Stop the app's frame loop while its frame is off screen (an IntersectionObserver in the frame
+calling an exported function) so hidden previews cost nothing.
+
+A control of your own is a keyboard stop in the browser only when it says it can be used:
+implement `Control::accessibility_can_interact` (return `Some(true)`) next to its role and label.
+The page's overlay then gives it a Tab stop, and Enter or a screen reader's activation reaches it
+as a `Tapped` gesture with no `Down` before it.
+
+## iOS app: the scene lifecycle (iOS 27 SDK)
+
+An iOS app linked with the iOS 27 SDK (Xcode 27) stops at launch (SIGTRAP in
+`_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`) unless it adopts the scene
+lifecycle, whatever iOS version the device runs: the SDK it is built with decides. drawnui 1.2 and
+newer has the scene delegate; the app's `Info.plist` names it:
+
+```xml
+<key>UIApplicationSceneManifest</key>
+<dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UISceneConfigurations</key>
+    <dict>
+        <key>UIWindowSceneSessionRoleApplication</key>
+        <array>
+            <dict>
+                <key>UISceneConfigurationName</key><string>Default Configuration</string>
+                <key>UISceneDelegateClassName</key><string>DrawnUiSceneDelegate</string>
+            </dict>
+        </array>
+    </dict>
+</dict>
+```
+
+The repository's iOS scripts (`dev/ios`, `templates/fiddle/ios`) write it. Never name the delegate
+with an older drawnui: the class is missing and the window never reaches a scene (a black screen).
+Everything else stays as it was: safe area, keyboard, rotation, background and foreground events,
+VoiceOver.
+
+A field the soft keyboard would cover moves above it only inside a scroll that asks for it:
+`SkiaScroll::new().adapt_to_keyboard_auto(true).adapt_to_keyboard_gap(16)` (off by default, as C#
+`AdaptToKeyboardAuto`). Give it to the page scroll of every screen with text fields.

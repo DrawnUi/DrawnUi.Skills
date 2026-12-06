@@ -1,0 +1,11 @@
+{
+  "name": "drawnui",
+  "version": "1.0.0",
+  "description": "Build cross-platform apps (desktop, mobile, web) and add custom drawn controls to existing apps with DrawnUI for Rust, .NET and React.",
+  "author": { "name": "DrawnUI", "url": "https://drawnui.net" },
+  "homepage": "https://drawnui.net",
+  "icon": "assets/icon.png",
+  "repository": "https://github.com/DrawnUi/skills",
+  "license": "MIT",
+  "keywords": ["drawnui", "skia", "cross-platform", "rust", "dotnet", "maui", "react", "ui"]
+}

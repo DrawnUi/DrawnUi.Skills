@@ -1,0 +1,16 @@
+{
+  "name": "drawnui",
+  "owner": {
+    "name": "DrawnUI"
+  },
+  "metadata": {
+    "description": "Skills for building cross-platform apps and custom drawn controls with DrawnUI for Rust, .NET and React."
+  },
+  "plugins": [
+    {
+      "name": "drawnui",
+      "source": "./",
+      "description": "Build cross-platform apps (desktop, mobile, web) and add custom drawn controls to existing apps with DrawnUI for Rust, .NET and React."
+    }
+  ]
+}
