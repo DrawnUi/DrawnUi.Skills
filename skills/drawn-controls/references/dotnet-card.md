@@ -128,6 +128,7 @@ public static class DrawnCard
                                     {
                                         BackgroundColor = accent,
                                         TextColor = Colors.White,
+                                        FontSize = 15,
                                         CornerRadius = 8,
                                         WidthRequest = 120,
                                         HeightRequest = 36,

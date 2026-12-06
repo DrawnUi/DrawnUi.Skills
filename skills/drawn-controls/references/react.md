@@ -126,7 +126,7 @@ export default function DrawnCard() {
           </SkiaLayer>
           <SkiaStack Spacing={10} VerticalOptions="Center">
             <SkiaLabel Text="Weekly goal" FontSize={18} TextColor="#FFFFFF" AccessibilityRole={Aria.RoleHeading} />
-            <SkiaButton Text="Add 10%" BackgroundColor={hover ? ACCENT_HOVER : ACCENT} TextColor="#FFFFFF"
+            <SkiaButton Text="Add 10%" BackgroundColor={hover ? ACCENT_HOVER : ACCENT} TextColor="#FFFFFF" FontSize={15}
               CornerRadius={8} WidthRequest={120} HeightRequest={36}
               AccessibilityHint="Adds ten percent to the weekly goal"
               HoverChanged={(_me, on) => setHover(on)}

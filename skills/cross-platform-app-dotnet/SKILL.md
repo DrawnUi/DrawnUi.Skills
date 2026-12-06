@@ -152,6 +152,7 @@ return new SkiaStack()
                 BackgroundColor = accent,
                 TextColor = Colors.White,
                 FontFamily = "FontText",
+                FontSize = 16,
                 CornerRadius = 10,
                 WidthRequest = 200,
                 HeightRequest = 44,

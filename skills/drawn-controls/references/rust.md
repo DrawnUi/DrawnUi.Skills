@@ -106,6 +106,11 @@ fn card() -> Build<SkiaShape> {
                     .accessibility_role(Aria::BUTTON)
                     .accessibility_hint("Adds ten percent to the weekly goal")
                     .background_color(ACCENT)
+                    .text_color(Color::WHITE)
+                    .font_size(15)
+                    .corner_radius(8)
+                    .width_request(120)
+                    .height_request(36)
                     .on_hovered(|me, _app: &mut App, _cx, on| me.set_background_color(if on { ACCENT_HOVER } else { ACCENT }))
                     .on_tapped(|_me, app: &mut App, _cx| app.steps = (app.steps + 1) % 11),
             )),

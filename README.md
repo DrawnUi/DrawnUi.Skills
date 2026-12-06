@@ -1,6 +1,11 @@
 # DrawnUI Skills
 
-<!-- HERO: picture or short video goes here (see hero capture list). -->
+<p align="center">
+  <img src="assets/hero-cross-platform.png" width="100%" alt="Same Notes screen built by the Rust, .NET and React skills, side by side">
+</p>
+<p align="center">
+  <img src="assets/hero-drawn-controls.webp" width="50%" alt="Drawn ring card inside a plain Vite React page: hover on the button, three taps fill the ring to 30%">
+</p>
 
 Agent skills that build cross-platform apps and custom drawn controls with DrawnUI: one codebase,
 same drawn UI on desktop, mobile and web, in Rust, C# / .NET or React.

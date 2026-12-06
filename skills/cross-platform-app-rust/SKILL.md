@@ -126,15 +126,24 @@ fn button(text: &str) -> Build<SkiaButton> {
     SkiaButton::new(text)
         .accessibility_role(Aria::BUTTON)
         .background_color(ACCENT)
+        .text_color(Color::WHITE)
+        .font_size(16)
+        .corner_radius(10)
         .on_hovered(|me, _app: &mut App, _cx, on| me.set_background_color(if on { ACCENT_HOVER } else { ACCENT }))
 }
 
 fn build(_app: &mut App) -> Build<SkiaLayout> {
-    SkiaLayout::column().spacing(16).padding(24).children((
-        SkiaLabel::new("Notes").font_size(28).text_color(Color::WHITE).accessibility_role(Aria::HEADING),
+    SkiaLayout::column().spacing(16).padding(24).center().children((
+        SkiaLabel::new("Notes")
+            .font_family("FontTextTitle")
+            .font_size(28)
+            .text_color(Color::WHITE)
+            .horizontal_options(LayoutOptions::Center)
+            .accessibility_role(Aria::HEADING),
         SkiaLabel::new("")
-            .font_size(18)
-            .text_color(Color::from_rgb(180, 190, 210))
+            .font_size(14)
+            .text_color(ACCENT)
+            .horizontal_options(LayoutOptions::Center)
             .accessibility_role(Aria::TEXT)
             .accessibility_live(Aria::LIVE_POLITE)
             .observe(|me, app: &App| {
@@ -144,7 +153,12 @@ fn build(_app: &mut App) -> Build<SkiaLayout> {
                     n => format!("Tapped {n} times"),
                 })
             }),
-        button("Tap me").accessibility_hint("Adds one to the count").on_tapped(|_me, app: &mut App, _cx| app.count += 1),
+        button("Tap me")
+            .width_request(200)
+            .height_request(44)
+            .horizontal_options(LayoutOptions::Center)
+            .accessibility_hint("Adds one to the count")
+            .on_tapped(|_me, app: &mut App, _cx| app.count += 1),
     ))
 }
 ```
@@ -201,8 +215,12 @@ mod screen_test {
     #[test]
     fn first_screen_draws() {
         // Headless takes fonts as bytes; the background as in src/lib.rs.
-        let font = std::fs::read("assets/fonts/OpenSans-Regular.ttf").unwrap();
-        let ui = drawnui::Ui::new(App::default(), build).font_bytes("FontText", &font).background(Color::from_rgb(11, 14, 20));
+        let regular = std::fs::read("assets/fonts/OpenSans-Regular.ttf").unwrap();
+        let semibold = std::fs::read("assets/fonts/OpenSans-Semibold.ttf").unwrap();
+        let ui = drawnui::Ui::new(App::default(), build)
+            .font_bytes("FontText", &regular)
+            .font_bytes("FontTextTitle", &semibold)
+            .background(Color::from_rgb(11, 14, 20));
         let mut host = drawnui::testing::Headless::new(ui, 400, 300, 1.0);
         host.settle();
         host.save_png("target/first-screen.png");

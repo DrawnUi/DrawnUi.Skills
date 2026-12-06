@@ -73,7 +73,7 @@ export default function MainPage() {
       <SkiaLabel Text={taps === 0 ? "Nothing tapped yet" : taps === 1 ? "Tapped once" : `Tapped ${taps} times`}
         FontSize={14} TextColor={ACCENT} HorizontalOptions="Center" AccessibilityLive="polite" />
 
-      <SkiaButton Text="Tap me" UseCache="Image" BackgroundColor={hover ? ACCENT_HOVER : ACCENT} TextColor="#FFFFFF"
+      <SkiaButton Text="Tap me" UseCache="Image" BackgroundColor={hover ? ACCENT_HOVER : ACCENT} TextColor="#FFFFFF" FontSize={16}
         CornerRadius={10} WidthRequest={200} HeightRequest={44} HorizontalOptions="Center"
         AccessibilityHint="Adds one to the count"
         HoverChanged={(_me, on) => setHover(on)}
