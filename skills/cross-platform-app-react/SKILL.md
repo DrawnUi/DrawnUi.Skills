@@ -108,6 +108,34 @@ alike; touch, mouse, wheel and keyboard all drive the same controls.
 Replace `public/favicon.ico` with the app's own icon (multi-size, 16 to 256 px); `index.html`
 already links it.
 
+## 6. Saving data
+
+Save the app's data as JSON in the browser's `localStorage`. `src/store.ts`:
+
+```ts
+const KEY = "notes"; // one key per app
+
+/** The saved value, or `fallback` on first start or unreadable data. */
+export function load<T>(fallback: T): T {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY) ?? "null") as T) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function save(data: unknown): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch {
+    // Storage full or blocked (private mode): the app keeps working without saving.
+  }
+}
+```
+
+Load once for the first state (`useState(() => load({ notes: [] as string[] }))`) and call
+`save(...)` after each change.
+
 ## Next
 
 - `drawnui-react`: React composition rules, lists, shell and navigation, editors, menus,

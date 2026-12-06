@@ -204,6 +204,54 @@ keep its name:
 - WPF, OpenTK: `icon.ico`, multi-size 16 to 256 px (exe, window title bar, taskbar).
 - Blazor, pure WebAssembly: `wwwroot/favicon.ico`.
 
+## 7. Saving data
+
+Small settings (a theme, the last tab): MAUI `Preferences.Default.Set("theme", "dark")` and
+`Preferences.Default.Get("theme", "dark")`.
+
+The app's data: one JSON file in the app's data folder, with source-generated JSON so trimmed
+Release builds (iOS, Android) keep working. `Store.cs`:
+
+```csharp
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+public class Saved
+{
+    public List<string> Notes { get; set; } = new();
+}
+
+// Source-generated JSON: works in trimmed Release builds (iOS, Android) too.
+[JsonSerializable(typeof(Saved))]
+partial class StoreJson : JsonSerializerContext { }
+
+public static class Store
+{
+    // MAUI: FileSystem.AppDataDirectory.
+    // OpenTK, WPF: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Notes").
+    static readonly string Folder = FileSystem.AppDataDirectory;
+    static string FilePath => Path.Combine(Folder, "notes.json");
+
+    public static Saved Load()
+    {
+        try { return JsonSerializer.Deserialize(File.ReadAllText(FilePath), StoreJson.Default.Saved) ?? new(); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+    }
+
+    public static void Save(Saved data)
+    {
+        Directory.CreateDirectory(Folder);
+        // Write a temp file, then replace: a crash mid-write never leaves half a file.
+        var tmp = FilePath + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(data, StoreJson.Default.Saved));
+        File.Move(tmp, FilePath, overwrite: true);
+    }
+}
+```
+
+Load once when the screen is built (`_saved = Store.Load();`) and call `Store.Save(_saved)` after
+each change. Add each type you save to the `[JsonSerializable]` list.
+
 ## Next
 
 - `drawnui-fluent`: C# composition, bindings (`ObserveProperty`), animations, gradients, shadows.

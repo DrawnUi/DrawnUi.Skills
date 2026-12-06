@@ -249,6 +249,146 @@ The template ships the DrawnUI icon everywhere. For the app's own icon replace, 
 - `web/favicon.ico`: browser tab.
 - `android/res/mipmap-*/ic_launcher.png`: Android launcher, one size per folder (48, 72, 96, 144, 192 px).
 
+## 7. Saving data
+
+The engine keeps no storage of its own: save the app's data as JSON with serde, in a file in the
+app's data folder on desktop and phones and in `localStorage` in the browser. Add to `Cargo.toml`:
+
+```toml
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+```
+
+`src/store.rs` (set `NAME` to the crate name):
+
+```rust
+//! Saved data: one JSON file in the app's data folder (desktop, Android, iOS),
+//! one `localStorage` key in the browser.
+use serde::{Serialize, de::DeserializeOwned};
+
+/// Folder, file and key name.
+const NAME: &str = "notes";
+
+/// The saved value, or `T::default()` on first start or unreadable data.
+pub fn load<T: DeserializeOwned + Default>() -> T {
+    read().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+pub fn save<T: Serialize>(data: &T) {
+    if let Ok(text) = serde_json::to_string(data) {
+        write(&text);
+    }
+}
+
+/// Android: the app's internal files folder, set in `android_main`.
+#[cfg(target_os = "android")]
+pub static ANDROID_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+#[cfg(not(target_os = "emscripten"))]
+fn file() -> Option<std::path::PathBuf> {
+    #[allow(unused_imports)]
+    use std::{env::var_os, path::PathBuf};
+    #[cfg(target_os = "android")]
+    let dir = ANDROID_DIR.get().cloned();
+    #[cfg(target_os = "windows")]
+    let dir = var_os("APPDATA").map(|d| PathBuf::from(d).join(NAME));
+    #[cfg(target_os = "macos")]
+    let dir = var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support").join(NAME));
+    #[cfg(target_os = "ios")]
+    let dir = var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"));
+    #[cfg(target_os = "linux")]
+    let dir = var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+        .map(|d| d.join(NAME));
+    dir.map(|d| d.join(format!("{NAME}.json")))
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn read() -> Option<String> {
+    std::fs::read_to_string(file()?).ok()
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn write(text: &str) {
+    let Some(path) = file() else { return };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    // Write a temp file, then rename: a crash mid-write never leaves half a file.
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, text).is_ok() {
+        let _ = std::fs::rename(&tmp, &path);
+    }
+}
+
+#[cfg(target_os = "emscripten")]
+unsafe extern "C" {
+    fn emscripten_run_script(script: *const std::ffi::c_char);
+    fn emscripten_run_script_string(script: *const std::ffi::c_char) -> *const std::ffi::c_char;
+}
+
+#[cfg(target_os = "emscripten")]
+fn read() -> Option<String> {
+    let js = std::ffi::CString::new(format!("localStorage.getItem('{NAME}') || ''")).ok()?;
+    let out = unsafe { std::ffi::CStr::from_ptr(emscripten_run_script_string(js.as_ptr())) };
+    let text = out.to_string_lossy().into_owned();
+    (!text.is_empty()).then_some(text)
+}
+
+#[cfg(target_os = "emscripten")]
+fn write(text: &str) {
+    // A JSON string is a valid JavaScript string literal.
+    let literal = serde_json::to_string(text).unwrap_or_default();
+    let js = format!("try {{ localStorage.setItem('{NAME}', {literal}); }} catch (e) {{}}");
+    if let Ok(js) = std::ffi::CString::new(js) {
+        unsafe { emscripten_run_script(js.as_ptr()) }
+    }
+}
+```
+
+In `src/lib.rs`, declare the module above `include!("app.rs")` and give Android its folder first
+thing in `android_main`:
+
+```rust
+mod store;
+include!("app.rs");
+// ...
+fn android_main(app: drawnui::AndroidApp) {
+    let _ = store::ANDROID_DIR.set(app.internal_data_path().unwrap_or_default());
+    drawnui::set_android_app(app);
+    run();
+}
+```
+
+In `src/app.rs`, load in `Default` and save after each change:
+
+```rust
+#[derive(serde::Serialize, serde::Deserialize, Default)]
+struct Saved {
+    notes: Vec<String>,
+}
+
+struct App {
+    saved: Saved,
+}
+
+impl Default for App {
+    fn default() -> Self {
+        App { saved: store::load() }
+    }
+}
+
+// in a handler:
+SkiaButton::new("Add").on_tapped(|_me, app: &mut App, _cx| {
+    app.saved.notes.push("New note".into());
+    store::save(&app.saved);
+})
+```
+
+Tests that save should point the store at a test folder (for example `target/test-data`) under
+`cfg(test)`, so they never touch the user's real data.
+
 ## Next
 
 - `drawnui-rust`: everything per platform (web stack size, Linux, Android, iOS scene lifecycle),
