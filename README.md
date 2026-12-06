@@ -1,7 +1,7 @@
 # DrawnUI Skills
 
 <p align="center">
-  <img src="assets/hero-cross-platform.png" width="100%" alt="Same Notes screen built by the Rust, .NET and React skills, side by side">
+  <img src="assets/hero-habit-tracker.webp" width="100%" alt="Prompt 'build me a habit tracker for desktop, phone and web' and the resulting Rust app: progress ring, week strip, habit cards with streaks, a hovered card and a New habit button, shown in a desktop window, a browser and a phone">
 </p>
 <p align="center">
   <img src="assets/hero-drawn-controls.webp" width="50%" alt="Drawn ring card inside a plain Vite React page: hover on the button, three taps fill the ring to 30%">
@@ -72,6 +72,14 @@ Reference skills the entry skills hand off to:
 | `drawnui-3d` | 3D models and scenes inside a DrawnUI screen |
 | `drawnui-shaders` | SkSL shaders and porting GLSL / Shadertoy |
 | `skmech` | SkiaSharp SKMesh custom meshes |
+
+## Same app, every platform
+
+The same Notes screen built by the Rust, .NET and React skills, drawn the same way by each engine:
+
+<p align="center">
+  <img src="assets/hero-cross-platform.png" width="100%" alt="Same Notes screen built by the Rust, .NET and React skills, side by side">
+</p>
 
 ## Links
 
