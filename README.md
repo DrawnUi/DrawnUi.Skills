@@ -7,6 +7,10 @@
   <img src="assets/hero-drawn-controls.webp" width="50%" alt="Drawn ring card inside a plain Vite React page: hover on the button, three taps fill the ring to 30%">
 </p>
 
+```
+npx skills add DrawnUi/skills
+```
+
 Agent skills that build cross-platform apps and custom drawn controls with DrawnUI: one codebase,
 same drawn UI on desktop, mobile and web, in Rust, C# / .NET or React.
 
@@ -22,10 +26,11 @@ claude plugin marketplace add DrawnUi/skills
 claude plugin install drawnui@drawnui
 ```
 
-Most coding agents, with [skills.sh](https://skills.sh):
+Most coding agents, with [skills.sh](https://skills.sh), all skills or the ones you pick:
 
 ```
 npx skills add DrawnUi/skills
+npx skills add DrawnUi/skills --skill cross-platform-app
 ```
 
 Codex:
@@ -37,7 +42,7 @@ $skill-installer install https://github.com/DrawnUi/skills/tree/main/skills/cros
 Cursor and other agents that read `.agents/skills`: copy the folders from `skills/` into
 `~/.agents/skills/` (all projects) or `.agents/skills/` in the project.
 
-## Use when
+## What you can build
 
 Start with one of these two; they pick the right skill for the language or host:
 
@@ -52,22 +57,22 @@ Start with one of these two; they pick the right skill for the language or host:
 Each one goes from zero to a running app: checks prerequisites first, starts from the official
 template, builds a first screen with hover effects and screen-reader names, ships an app icon.
 
-Reference skills the entry skills hand off to:
+Reference skills the entry skills hand off to (Rust, then .NET, then React, then add-ons). Each states the DrawnUI version it is written for:
 
 | Skill | For |
 |---|---|
+| `drawnui-rust` | DrawnUI for Rust: setup per platform, web, Android, iOS |
+| `drawnui-localization-rust` | languages and live language switch in Rust apps |
+| `drawnui-from-slint` | coming to DrawnUI for Rust from Slint |
+| `drawnui-port-net-to-rust` | porting DrawnUI .NET screens to Rust |
 | `drawnui` | DrawnUI for .NET: controls, layouts, caching, gestures, rendering |
 | `drawnui-fluent` | C# code-behind with fluent extensions |
 | `drawnui-blazor` | DrawnUI in Blazor WebAssembly |
 | `drawnui-web-app` | pure WebAssembly apps (no Blazor) |
 | `drawnui-opentk` | OpenTK desktop head (Windows, Linux) |
-| `drawnui-net-harness` | headless tests of DrawnUI controls in .NET |
-| `drawnui-pdf` | DrawnUI layouts to PDF or images |
 | `drawnui-game` | games on DrawnUI for .NET |
-| `drawnui-rust` | DrawnUI for Rust: setup per platform, web, Android, iOS |
-| `drawnui-localization-rust` | languages and live language switch in Rust apps |
-| `drawnui-from-slint` | coming to DrawnUI for Rust from Slint |
-| `drawnui-port-net-to-rust` | porting DrawnUI .NET screens to Rust |
+| `drawnui-pdf` | DrawnUI layouts to PDF or images |
+| `drawnui-net-harness` | headless tests of DrawnUI controls in .NET |
 | `drawnui-react` | DrawnUI for React (`drawnui-react`) |
 | `drawnui-3d` | 3D models and scenes inside a DrawnUI screen |
 | `drawnui-shaders` | SkSL shaders and porting GLSL / Shadertoy |
