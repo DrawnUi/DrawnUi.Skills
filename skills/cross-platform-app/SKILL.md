@@ -76,14 +76,25 @@ errors along the way.
    the about card and the icon, a display font for headings (bundle an OFL face such as Poppins,
    body text stays in the template font), and a deliberate palette with character: a warm or
    brand hue for light and dark, never default gray cards on near-black. Where the category has
-   one, a hero: an illustration (SVG scene, day and night versions for the two themes) with a
-   greeting and today's progress.
+   one, a hero: an illustration (SVG scene, day and night versions for the two themes) with
+   today's progress in it.
+   **Own design voice.** Pick the look from the category and the app's name: its own metaphor,
+   palette, words and screen structure (a habit app named after fire can show a campfire that
+   grows with the day, "embers" instead of "habits" in headings). Write every heading, greeting
+   and empty-state line fresh for this app; never reuse the wording or the layout of a
+   comparison build or a sample. Comparisons check quality, never structure.
 4. **Adaptive layout.** Pick the layout from the window width (about 900 pt): phones get a
    bottom tab bar and one-column content; wide windows get a different layout that uses the
    space: an app bar with the logo, the sections as tabs and settings on the right, content up to
-   about 1100 pt with more columns (a week grid instead of one day, stat cards four across, charts
+   about 1100 pt with more columns (cards two or three across, stat cards four across, charts
    side by side). Never a phone column floating in a desktop window. Rebuild the tree when the
    width crosses the breakpoint.
+   **Phone layout is designed, not squeezed.** On a phone each item is a card the whole width,
+   the whole card is the tap target (at least 44 pt, a 46 pt check), details go under the name
+   (schedule in short words such as "4 days a week", a week of small dots), and nothing
+   truncates or leaves an empty tinted cell. Never a desktop table shrunk to 390 pt. Illustrations
+   are composed for the box they get: the scene is built at the hero's own width and height, and
+   the sun, the fire and other focal parts are separate controls placed in view at every width.
 5. **Design from the first screen.** Pick a palette (background, card, text, muted text, accent,
    danger, plus one color per user item when the category uses them), one type scale (title,
    heading, body, small), one spacing step, one corner radius. Line icons as SVG (the template's
@@ -100,9 +111,14 @@ errors along the way.
    **Sample data** ("Start with examples") fills EVERY screen at its best on the first run:
    weeks of mixed done and missed days, different streak lengths, reminders set, so history,
    charts and stats are alive, never one filled cell and "100%".
-6. **Motion.** Every tap answers: the pressed card shrinks to about 0.96 and springs back
-   (70 ms down, 180 ms up, cubic out); state changes (check marks, progress rings) update in place;
-   pages slide.
+6. **Drawn motion on every key action.** Motion is what a drawn UI does better than a web page:
+   every app shows it on its key actions, at the display's frame rate. Every tap answers (the
+   pressed control shrinks to about 0.96 and springs back). The main action has a moment: a check
+   fills with a spring and a burst of sparks; progress rings sweep and bars grow to their new value
+   instead of jumping; finishing a set (a perfect day, an inbox at zero) gets confetti or a glow;
+   live elements breathe (a flame flickers and grows with the streak, clouds and birds drift
+   across the hero). Sheets and pages slide. Ambient motion runs on one ticker for the whole
+   window and pauses when its screen is not shown.
 7. **Hover and accessibility** stay on every control (see "Every app ships with").
 8. **Data** survives a restart on every platform (each language skill has the store).
 
@@ -110,7 +126,7 @@ errors along the way.
 
 | Screen | What it has |
 |---|---|
-| Today | logo and name, hero scene with greeting and today's progress, "My habits" with New habit, a card with date navigation (previous, range, next, Today) and a Day / Week switch (Day on phones, Week on wide windows), then one line per habit: icon tile in its color, name, schedule and reminder time, a check circle per shown day (tap marks that day; days not due show a dot, future days wait), today's column tinted, flame and streak, a more button that opens Edit; "Includes sample habits · Remove samples"; empty state with the logo, "New habit" and "Start with examples" (six weeks of history) |
+| Today | logo and name; hero scene with a progress ring, the date and a line that follows the day's score, plus a focal element that reacts (a fire that grows as habits are done, drifting clouds); a strip of the week's days (tap one to look back, each with a small score bar); heading with New habit; one card per habit (one column on phones, two on wide windows): icon tile in its color, name, short schedule and reminder time, flame and streak, a row of dots for the week, a big check (or "Rest day" when not due), a more button that opens Edit; the whole card toggles; confetti when the last habit of the day is done; "Includes sample habits · Remove samples"; empty state with the logo, "New habit" and "Start with examples" (six weeks of history) |
 | Add / Edit habit (full-screen sheet over the tab bar) | Back, live preview card, name, icon grid, color swatches, repeat days (M to S), reminder time, Save (disabled while invalid), Delete when editing |
 | Insights | last 28 days: stat cards (completion, longest streak now, perfect days, strongest weekday), daily completion bars, completion by weekday, per habit rate bar with best and current streak |
 | Settings | theme Light / Dark, reminders on / off, copy backup and restore backup (paste), remove sample habits, reset all data with a confirm dialog, about with the logo |
@@ -128,14 +144,16 @@ the streak, days before the habit existed are not misses.
 The bar: build the same request the way an agent does without these skills (usually a React or
 Flutter web app) or take one already made, capture both at phone width (390) and desktop width
 (1366), and put them side by side. Ours must win clearly on look (identity, illustration,
-typography), on layout at both widths, and on scope; native targets alone do not win.
+typography), on layout at both widths, on motion, and on scope; native targets alone do not
+win. The comparison judges quality only: our app keeps its own structure and words.
 
 Before saying done, compare the result with a real app of that kind, screen by screen, from
 captures (headless PNGs or browser screenshots, every screen, both themes, one wide window).
 Tick the feature list from step 1 item by item. For each screen: does a real app show more, does any text clip or wrap badly, does an icon show as
 a box, is the empty state real, does Back return where the user came from, does a restart keep the
 data, does every filled control pass 4.5:1, is anything pinned to the window edge on the wide
-capture instead of the content column. Fix and capture again until the app could stand next to the real one. Never stop at one
+capture instead of the content column, does the main action animate (capture a frame strip of
+it). Fix and capture again until the app could stand next to the real one. Never stop at one
 screen.
 
 ## What works today

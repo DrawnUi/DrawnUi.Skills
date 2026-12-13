@@ -300,8 +300,8 @@ fn resized(app: &mut App, size: Size, cx: &mut Cx<'_>) {
 `build_content` returns, for wide windows, a column with the app bar (logo, section tabs that call
 `cx.select_tab(app.shell, i)`, settings on the right) over the shell built with
 `.show_tab_bar(false)`; for phones, the shell with its tab bar. Pages take `app.wide` to choose
-their columns: `SkiaWrap::new().split(if app.wide { 4 } else { 2 })` for stat cards, a week grid
-instead of one day, charts side by side. Content width on wide windows: about 1100 pt
+their columns: `SkiaWrap::new().split(if app.wide { 4 } else { 2 })` for stat cards,
+`split(if app.wide { 2 } else { 1 })` for item cards, charts side by side. Content width on wide windows: about 1100 pt
 (`.width_request(1100.0).horizontal_options(LayoutOptions::Center)`).
 
 **Identity.** Logo as an SVG string (`SkiaSvg::new("").svg_string(LOGO)`, gradients work), app
@@ -309,12 +309,136 @@ name in `drawnui::run(APP_NAME, ..)` for the window title. Display font: put an 
 `assets/fonts` (for example Poppins-Bold.ttf and Poppins-SemiBold.ttf from
 https://github.com/google/fonts/tree/main/ofl/poppins, with its OFL.txt) and register it in
 `src/lib.rs` and in the headless test: `.font("FontDisplay", "assets/fonts/Poppins-Bold.ttf")`,
-`.font("FontTextTitle", "assets/fonts/Poppins-SemiBold.ttf")`. Hero: an SVG scene built in code
-(sky gradient, sun or moon, layered hill paths, trees) with a left-to-right fade into the card
-color, drawn with `.aspect(TransformAspect::AspectCover).horizontal_alignment(DrawImageAlignment::End)`
-inside a `SkiaShape` with `corner_radius` (it clips its children); text in a column on top. On
-phones give the scene its own box on the right (`width_request(210.0)`, `LayoutOptions::End`) so
-the greeting never sits on the sun.
+`.font("FontTextTitle", "assets/fonts/Poppins-SemiBold.ttf")`. Hero: a `SkiaShape` with
+`corner_radius` (it clips its children) holding layers: the scene as an SVG string generated at
+the hero's own size (`viewBox="0 0 {w} {h}"`, sky gradient, hill paths, trees, a left fade into
+the card color, `.aspect(TransformAspect::AspectCover)`), then the focal parts as separate
+controls placed with alignment and margins (sun, clouds, birds, a fire) so they stay in view at
+every width and can move, then the text column with a progress ring:
+
+```rust
+// Ring: a track circle and an Arc shape (value1 = start degrees, value2 = sweep degrees).
+SkiaLayer::new().width_request(96.0).height_request(96.0).children((
+    SkiaShape::new().shape_type(ShapeType::Circle).fill().stroke_color(track).stroke_width(9),
+    SkiaShape::new().shape_type(ShapeType::Arc).fill().stroke_color(p.accent).stroke_width(9)
+        .value1(-90.0).value2(360.0 * ratio).assign(&mut app.ring),
+))
+```
+
+**Motion.** Every key action moves (`cross-platform-app` step 3, item 6). Built-in animators
+on `Cx`: `scale_to`, `translate_to`, `rotate_to`, `fade_to` (id, target, ms, easing), `animate`
+(id, ms, easing, `|v, cx|` with eased 0..1), `action_on_tick` (every frame until stopped),
+`pause_animation` / `resume_animation`, `on_finished`, `after`. Easings: `easing::cubic_out`,
+`sin_in`, `bounce_out`, or any `fn(f32) -> f32`. Write properties of any control with
+`cx.any_mut(id)` (`set_scale_x`, `set_translation_x`, `set_rotation`, `set_opacity`) or a typed
+handle with `cx.get_mut(handle)` (`set_value2` on the ring). Keep the values you animate from in
+`App`: controls have setters, not getters.
+
+```rust
+/// Settles like a spring: starts at `from`, overshoots 1, rests at 1.
+fn spring(from: f32, v: f32) -> f32 {
+    1.0 - (1.0 - from) * (-6.0 * v).exp() * (10.0 * v).cos()
+}
+
+/// Tick: the check fills with a spring, a ring and eight sparks burst out of it. `sparks` are
+/// small circles (the last one a ring) stacked under the check with opacity 0; collect their ids
+/// with `.assign(&mut handle)` while building the card and move them into its `on_tapped`.
+fn check_motion(cx: &mut Cx<'_>, check: ControlId, sparks: &[ControlId], on: bool) {
+    if !on {
+        press(cx, check); // shrink to 0.94 and back
+        return;
+    }
+    cx.animate(check, 560.0, easing::linear, move |v, cx| {
+        if let Some(mut c) = cx.any_mut(check) {
+            c.set_scale_x(spring(0.5, v));
+            c.set_scale_y(spring(0.5, v));
+        }
+    });
+    let n = sparks.len() - 1;
+    for (k, &s) in sparks.iter().enumerate() {
+        if let Some(mut c) = cx.any_mut(s) {
+            c.set_translation_x(0.0);
+            c.set_translation_y(0.0);
+            c.set_scale_x(1.0);
+            c.set_scale_y(1.0);
+            c.set_opacity(if k == n { 0.6 } else { 1.0 });
+        }
+        if k == n {
+            cx.scale_to(s, 1.8, 1.8, 480.0, easing::cubic_out);
+        } else {
+            let a = k as f32 / n as f32 * std::f32::consts::TAU;
+            cx.translate_to(s, a.cos() * 34.0, a.sin() * 34.0, 460.0, easing::cubic_out);
+        }
+        cx.fade_to(s, 0.0, 480.0, easing::sin_in);
+    }
+}
+
+/// The ring sweeps from the old score to the new one.
+fn ring_motion(app: &mut App, cx: &mut Cx<'_>, to: f32) {
+    let (ring, from) = (app.ring, app.shown);
+    app.shown = to;
+    cx.animate(ring, 650.0, easing::cubic_out, move |v, cx| {
+        if let Some(mut c) = cx.get_mut(ring) {
+            c.set_value2(360.0 * (from + (to - from) * v));
+        }
+    });
+}
+```
+
+Confetti for a finished set: an overlay `SkiaLayer::new().fill().input_transparent(true)` as the
+last child of the root; add 30 to 40 small shapes to it with `cx.add_child`, each starting at
+the origin with `translation_x/y`, then `translate_to` a random point, `rotate_to` a few turns
+and `fade_to(0.0)` over about a second; `cx.after(overlay, 1700.0, ..)` clears it.
+
+Ambient motion (clouds and birds drift, flames flicker) runs on ONE ticker for the window,
+started on the first `on_canvas_resized` and paused in `on_tab_selected` off its screen. The
+ticker closure has no `App`, so the list of moving controls is shared:
+
+```rust
+#[derive(Clone, Copy)]
+enum Amb {
+    Drift { id: ControlId, speed: f32, span: f32, phase: f32 },
+    Flicker { id: ControlId, phase: f32 },
+}
+// App: amb: Rc<RefCell<Vec<Amb>>>, ticker: Option<AnimationId>. Builders push their controls:
+//   let mut h = Handle::<SkiaSvg>::default(); let cloud = cloud_svg.assign(&mut h);
+//   app.amb.borrow_mut().push(Amb::Drift { id: h.into(), speed: 7.0, span: w + 280.0, phase: 0.0 });
+// A rebuild clears the list before it builds again.
+
+static MOTION: AtomicBool = AtomicBool::new(!cfg!(test)); // headless `settle` needs an end
+
+fn start_motion(app: &mut App, cx: &mut Cx<'_>) {
+    if app.ticker.is_some() || !MOTION.load(Ordering::Relaxed) {
+        return;
+    }
+    let amb = app.amb.clone();
+    app.ticker = Some(cx.action_on_tick(app.root, move |ms, cx| {
+        let t = (ms / 1000.0) as f32;
+        amb.borrow_mut().retain(|a| match *a {
+            Amb::Drift { id, speed, span, phase } => cx.any_mut(id).map(|mut c| {
+                c.set_translation_x((t * speed + phase).rem_euclid(span) - 140.0);
+                c.set_translation_y((t * 0.9 + phase).sin() * 2.0);
+            }).is_some(),
+            Amb::Flicker { id, phase } => cx.any_mut(id).map(|mut c| {
+                // .anchor_y(1.0) on the flame: it flickers from its base
+                c.set_scale_y(1.0 + 0.07 * (t * 8.3 + phase).sin() + 0.04 * (t * 21.0 + phase).sin());
+                c.set_rotation(2.5 * (t * 5.1 + phase).sin());
+            }).is_some(),
+        });
+    }));
+}
+```
+
+Frames of an animation for review, headless: `tap` settles (the animation is over when it
+returns), so tap with a one-step pan and step the clock:
+
+```rust
+h.pan((200.0, 680.0), (200.0, 680.0), 16.0, 1); // a tap that is not settled
+for (i, ms) in [0.0, 30.0, 40.0, 50.0, 60.0, 80.0, 120.0, 200.0].iter().enumerate() {
+    h.frame_after(*ms);
+    h.save_png(&format!("target/shots/check-{i}.png"));
+}
+```
 
 **Charts without a library**: bars are shapes. One bar = a `SkiaLayer` holding a track shape and
 a value shape of height `max * ratio` with `vertical_options(LayoutOptions::End)`; 28 of them in
