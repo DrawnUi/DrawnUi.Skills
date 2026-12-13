@@ -6,7 +6,7 @@
 
 ## What is DrawnUI
 
-With [DrawnUI](https://drawnui.net) you write one app and it runs on Windows, macOS, Linux, Android, iOS and in the browser, looking and moving the same everywhere. Every control is drawn with Skia, the engine behind Chrome and Flutter, so there are no native widgets to differ between platforms: your design is what ships.
+With [DrawnUI](https://drawnui.net) you write one app and it runs on Windows, macOS, Linux, Android, iOS and in the browser, looking and moving the same everywhere. Every control is drawn with Skia, the graphics engine behind Chrome and Android, so there are no native widgets to differ between platforms: your design is what ships.
 
 - **Rust, C# / .NET or React**: same controls, layouts, gestures and caching in each
 - **Custom and animated by nature**: cards, gauges, charts, game-like buttons, shaders, 3D models
