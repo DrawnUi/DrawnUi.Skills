@@ -35,6 +35,7 @@ export const COPIED = [
   ["drawnui-port-net-to-rust", [[rustRepo, "skills/drawnui-port-net-to-rust"]]],
   ["drawnui-from-slint", [[rustRepo, "skills/drawnui-from-slint"]]],
   ["drawnui-localization-rust", [[rustRepo, "skills/drawnui-localization-rust"]]],
+  ["drawnui-rust-menu", [[rustRepo, "skills/drawnui-rust-menu"]]],
   ["drawnui-fluent", NET("drawnui-fluent")],
   ["drawnui-blazor", NET("drawnui-blazor")],
   ["drawnui-web-app", NET("drawnui-web-app")],
