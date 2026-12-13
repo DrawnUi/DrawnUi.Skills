@@ -465,6 +465,14 @@ SkiaLabel::new("⚙ 4m").font_family_fallback("FontEmoji")
 Your font comes first, the system font fills the rest. This is the way to get a colored ⚙ on
 Windows: your font has the color gear, and Segoe UI Emoji has only the plain one.
 
+**Key names and shortcuts (← → ↑ ↓) in an app that also runs in the browser.** Open Sans and most
+text fonts have no arrows, and `system_font_fallback` finds nothing on the web: the arrows draw as
+boxes there while the desktop looks right. Ship a small subset with the symbols you show
+(`pyftsubset NotoSansMath-Regular.ttf --unicodes=U+2190-2193 --output-file=Arrows.ttf`), register it
+with `Ui::font_fallback("Arrows", ...)`, and give every label that can show a key name
+`.font_family_fallback("Arrows")`: menu shortcut columns, key-binding settings, keyboard hint lines.
+Keep `.system_font_fallback(true)` beside it for symbols only the desktop shows (⌘ ⌥ ⇧ on macOS).
+
 **Text shaping.** Text that needs it is shaped with HarfBuzz (the `harfrust` crate):
 - Arabic, Hebrew and the other right-to-left scripts: letters join, words run right to left, and a
   line mixing right-to-left and left-to-right text is ordered by the Unicode bidirectional rules.
