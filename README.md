@@ -90,8 +90,8 @@ The same Notes screen built by the Rust, .NET and React skills, drawn the same w
 
 ## Contributing
 
-The reference skills are synced from the DrawnUI repos by `dev/sync-skills.mjs`; change them in
-their source repo. The entry skills (`cross-platform-app*`, `drawn-controls`) live here.
+Every skill is edited here, in `skills/`. The DrawnUI repos, drawnui.net and the demo sites serve
+copies that `node dev/sync-skills.mjs --write` keeps in step; `node dev/sync-skills.mjs` checks them.
 
 ## License
 
