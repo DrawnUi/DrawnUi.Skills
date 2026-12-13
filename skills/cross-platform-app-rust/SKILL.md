@@ -173,11 +173,38 @@ fn build(_app: &mut App) -> Build<SkiaLayout> {
 How it works: `build` runs once and returns the tree. `observe` runs again whenever the state
 changes and updates only that control. `on_tapped` gets the state mutably. A control that shows
 no text of its own (a switch, a slider, an icon button) gets `.accessibility_label("Dark mode")`
-that says what it controls, never its role.
+that says what it controls, never its role. Decorative children inside a control that is already
+named (an icon, a label repeating the name) get `.accessibility_role(Aria::PRESENTATION)` so screen
+readers skip them; there is no `Aria::NONE`.
+
+Rounded corners: `corner_radius` exists on `SkiaShape`, `SkiaButton` and `SkiaEditor`, not on
+layouts. A rounded, tappable card is a `SkiaShape` wrapping a `SkiaRow`. Handlers that call methods
+on `me` or `cx` need the closure types written out (else error E0282):
+
+```rust
+const CARD: Color = Color::from_rgb(28, 33, 44);
+const CARD_HOVER: Color = Color::from_rgb(38, 45, 60);
+
+fn card(title: &'static str) -> Build<SkiaShape> {
+    SkiaShape::new()
+        .corner_radius(12)
+        .background_color(CARD)
+        .padding(16)
+        .accessibility_role(Aria::BUTTON)
+        .accessibility_label(title)
+        .on_hovered(|me: &mut Mut<'_, SkiaShape>, _app: &mut App, _cx: &mut Cx<'_>, on: bool| {
+            me.set_background_color(if on { CARD_HOVER } else { CARD })
+        })
+        .on_tapped(|_me: &mut Mut<'_, SkiaShape>, app: &mut App, _cx: &mut Cx<'_>| app.count += 1)
+        .children(SkiaRow::new().spacing(12).children((
+            SkiaLabel::new("○").font_family_fallback("FontSymbols,FontSymbols2").accessibility_role(Aria::PRESENTATION),
+            SkiaLabel::new(title).text_color(Color::WHITE).accessibility_role(Aria::PRESENTATION),
+        )))
+}
+```
 
 Symbols such as ✓ ○ → come from the template's symbol fonts: name them on the control,
-`.font_family_fallback("FontSymbols,FontSymbols2")`, and register them in the headless test as
-`src/lib.rs` does (`.font_fallback(...)` with the same paths).
+`.font_family_fallback("FontSymbols,FontSymbols2")`; the headless test in step 5 registers them.
 
 ## 4. Run
 
@@ -229,12 +256,15 @@ mod screen_test {
 
     #[test]
     fn first_screen_draws() {
-        // Headless takes fonts as bytes; the background as in src/lib.rs.
+        // Fonts as bytes or as paths (the headless host reads paths itself); mixing both in one
+        // builder is fine. Fallback fonts take a path only. Background as in src/lib.rs.
         let regular = std::fs::read("assets/fonts/OpenSans-Regular.ttf").unwrap();
         let semibold = std::fs::read("assets/fonts/OpenSans-Semibold.ttf").unwrap();
         let ui = drawnui::Ui::new(App::default(), build)
             .font_bytes("FontText", &regular)
             .font_bytes("FontTextTitle", &semibold)
+            .font_fallback("FontSymbols", "assets/fonts/NotoSansMathSymbols-Subset.ttf")
+            .font_fallback("FontSymbols2", "assets/fonts/NotoSansSymbols2-Subset.ttf")
             .background(Color::from_rgb(11, 14, 20));
         let mut host = drawnui::testing::Headless::new(ui, 400, 300, 1.0);
         host.settle();
@@ -244,8 +274,10 @@ mod screen_test {
 ```
 
 `cargo test --release first_screen_draws`, then open `target/first-screen.png`. The same host
-hovers (`host.hover(x, y)`), taps (`host.tap(x, y)`), types, scrolls and reads pixels
-(`host.pixel(x, y)`) for real UI tests; `host.settle()` plays animations to their end.
+hovers (`host.hover(200.0, 149.0)`), taps (`host.tap(200.0, 149.0)`, points as `f32`), types,
+scrolls and reads pixels (`host.pixel(200, 149)`, integers) for real UI tests; `host.settle()` plays
+animations to their end. The host gives no access to the app state: assert on what the screen shows
+(pixels, `host.rect(id)`) and on the saved JSON, which tests write to `target/test-data` (step 7).
 
 ## 6. Icon
 
