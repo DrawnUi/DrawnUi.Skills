@@ -83,6 +83,7 @@ builds a first screen with hover effects and screen-reader names, ships an app i
 | `drawnui-shaders` | SkSL shaders, GLSL and Shadertoy ports |
 | `drawnui-game` | games on DrawnUI for .NET |
 | `drawnui-camera` | camera apps: preview, photos, video, live effects |
+| `drawnui-camera-multilens` | iPhone pinch zoom across its back lenses with the camera add-on |
 | `drawnui-rust-menu` | desktop menu bar and hamburger drawer in Rust apps |
 | `drawnui-localization-rust` | languages and live language switch in Rust apps |
 | `drawnui-pdf` | DrawnUI layouts to PDF or images |
@@ -95,6 +96,10 @@ builds a first screen with hover effects and screen-reader names, ships an app i
 | `drawnui-blazor-github-pages` | Blazor WebAssembly app live on GitHub Pages |
 | `drawnui-opengl-state-restore` | raw OpenGL and DrawnUI sharing one GL context |
 | `drawnui-skmesh` | SkiaSharp SKMesh custom meshes |
+
+## Add-ons from other authors
+
+A DrawnUI add-on made by someone else ships its skill in its own repository, in `skills/<name>/SKILL.md`. Open the repository linked from the add-on's package page and install the skill from there.
 
 ## Other ways to install
 
