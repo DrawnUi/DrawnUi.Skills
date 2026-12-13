@@ -197,8 +197,17 @@ fn card(title: &'static str) -> Build<SkiaShape> {
         })
         .on_tapped(|_me: &mut Mut<'_, SkiaShape>, app: &mut App, _cx: &mut Cx<'_>| app.count += 1)
         .children(SkiaRow::new().spacing(12).children((
-            SkiaLabel::new("○").font_family_fallback("FontSymbols,FontSymbols2").accessibility_role(Aria::PRESENTATION),
-            SkiaLabel::new(title).text_color(Color::WHITE).accessibility_role(Aria::PRESENTATION),
+            // A row aligns children to the top: center each one vertically.
+            SkiaLabel::new("○")
+                .font_size(20)
+                .font_family_fallback("FontSymbols,FontSymbols2")
+                .vertical_options(LayoutOptions::Center)
+                .accessibility_role(Aria::PRESENTATION),
+            SkiaLabel::new(title)
+                .font_size(16)
+                .text_color(Color::WHITE)
+                .vertical_options(LayoutOptions::Center)
+                .accessibility_role(Aria::PRESENTATION),
         )))
 }
 ```
