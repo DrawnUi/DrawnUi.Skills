@@ -33,5 +33,7 @@ export function frontmatterProblems(text, folder) {
   if (name !== folder) problems.push(`name "${name}" is not the folder name "${folder}"`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(folder) || folder.length > 64) problems.push("folder name is not lowercase-hyphen, 64 chars max");
   if (!description) problems.push("no description");
+  // YAML reads an unquoted ": " or " #" as structure; skills.sh then skips the skill.
+  if (description && !/^["']/.test(description) && /: | #/.test(description)) problems.push("description needs quotes (it holds \": \" or \" #\")");
   return problems;
 }
