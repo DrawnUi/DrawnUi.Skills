@@ -7,6 +7,8 @@ tags: [drawnui, csharp, fluent, code-behind, maui, blazor]
 
 # DrawnUI Fluent Extensions — C# Code-Behind
 
+Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+
 ## Containers — use semantic aliases
 
 Compose with alias containers, not raw `SkiaLayout { Type = LayoutType.X }`: `SkiaStack` (vertical, Fill), `SkiaRow` (horizontal), `SkiaLayer` (absolute overlay, Fill), `SkiaWrap` (Fill), `SkiaMasonry` (Fill, 2 columns), `SkiaGrid` (Fill). Aliases preset `Type` AND `HorizontalOptions=Fill` (except SkiaRow) — raw `SkiaLayout` defaults to `Type=Absolute` with NO fill, so it aligns differently. `SkiaFrame` = `SkiaShape` rectangle, not a layout.

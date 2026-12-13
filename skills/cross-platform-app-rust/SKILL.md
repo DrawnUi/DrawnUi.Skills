@@ -6,6 +6,8 @@ license: MIT
 
 # Cross-platform app in Rust
 
+Works with: DrawnUI for Rust 1.8.4 (crate `drawnui`).
+
 DrawnUI for Rust (`drawnui` on crates.io) draws the whole UI with Skia. The app is plain Rust:
 state in your own struct, a `build` function that returns the control tree, observers and handlers
 that read and change the state. Skia comes prebuilt with the crate: no C++ setup.

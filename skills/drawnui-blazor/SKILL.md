@@ -7,6 +7,8 @@ tags: [drawnui, blazor, webassembly, dotnet]
 
 # DrawnUI Blazor
 
+Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+
 DrawnUI's Blazor head (NuGet `DrawnUi.Blazor.Wasm` / `DrawnUi.Blazor.Server`): a `Canvas` Razor component drawing on WebGL or raster. For pure-WASM without Blazor see the `drawnui-web-app` skill; framework rules in `drawnui`, C# composition in `drawnui-fluent`.
 
 ## Startup

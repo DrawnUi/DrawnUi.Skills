@@ -9,6 +9,8 @@ tags: [drawnui, blazor, webassembly, dotnet]
 
 # DrawnUI
 
+Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+
 ## Maintenance Rule
 
 - Update this skill whenever a new verified DrawnUI rule, pattern, pitfall, correction, or better workflow is discovered and it is missing here.

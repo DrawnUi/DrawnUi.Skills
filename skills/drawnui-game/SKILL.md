@@ -7,6 +7,8 @@ tags: [drawnui, game, maui, skia, dotnet]
 
 # DrawnUI Game Development Skill
 
+Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+
 Use this skill when creating or modifying games built on `DrawnUi.Gaming.DrawnGame` for MAUI and/or Blazor WASM targets (the same base class ships for pure WebAssembly, OpenTK and WPF).
 
 | Head | Game package | Pong sample (shared `src/Shared/Samples/Pong.Shared`) |

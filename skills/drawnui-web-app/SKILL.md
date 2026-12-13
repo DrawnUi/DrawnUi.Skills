@@ -7,6 +7,8 @@ tags: [drawnui, web, webassembly, wasm, shared-project, scaffolding]
 
 # DrawnUi.Web App Scaffolding
 
+Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+
 Create or extend a **pure-WebAssembly DrawnUI app** (`DrawnUi.Web` package — NO Blazor, NO Razor, only `[JSImport]`/`[JSExport]`). Built on the `DRAWNUI_NET` base (SharedNet + Net shims), same base as OpenTK.
 
 Load the **`drawnui`** skill for control/layout/caching rules and **`drawnui-fluent`** for code-behind composition. This skill covers ONLY the project plumbing.

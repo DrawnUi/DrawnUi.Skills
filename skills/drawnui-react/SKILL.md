@@ -5,6 +5,8 @@ description: Build web UIs with DrawnUi.React (npm `drawnui-react`) — the Draw
 
 # DrawnUi.React
 
+Works with: DrawnUi.React 1.4.2 (npm `drawnui-react`).
+
 Same API as DrawnUi.Net: same control names, PascalCase property names, same measure / arrange / paint
 contract, same defaults. Everything the `drawnui` skill (https://drawnui.net/skills/drawnui/SKILL.md) teaches
 about layouts, caching, gestures and cells applies 1:1; this skill covers what React adds. `SKIPPED.md` in the
