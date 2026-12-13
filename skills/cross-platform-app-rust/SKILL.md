@@ -490,7 +490,7 @@ a value shape of height `max * ratio` with `vertical_options(LayoutOptions::End)
 `SkiaWrap::new().split(28).spacing(4)`. Horizontal rate bars:
 `SkiaShape::new().fill_x().horizontal_fill_ratio(r)` over a track, and nothing after it that
 sets the horizontal options: a later `.horizontal_options(LayoutOptions::Start)` replaces the
-fill and the ratio is ignored.
+fill and the bar draws nothing.
 
 **Backup** works the same on every platform through the clipboard: Copy backup =
 `cx.set_clipboard(serde_json::to_string(&app.saved)?)`; Restore = a sheet with a `SkiaEditor` the
