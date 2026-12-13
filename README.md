@@ -8,13 +8,13 @@
 </p>
 
 ```
-npx skills add DrawnUi/skills
+npx skills add DrawnUi/DrawnUi.Skills
 ```
 
 Agent skills that build cross-platform apps and custom drawn controls with DrawnUI: one codebase,
 same drawn UI on desktop, mobile and web, in Rust, C# / .NET or React.
 
-[![skills.sh](https://skills.sh/b/DrawnUi/skills)](https://skills.sh/DrawnUi/skills)
+[![skills.sh](https://skills.sh/b/DrawnUi/DrawnUi.Skills)](https://skills.sh/DrawnUi/DrawnUi.Skills)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## Install
@@ -22,21 +22,21 @@ same drawn UI on desktop, mobile and web, in Rust, C# / .NET or React.
 Claude Code:
 
 ```
-claude plugin marketplace add DrawnUi/skills
+claude plugin marketplace add DrawnUi/DrawnUi.Skills
 claude plugin install drawnui@drawnui
 ```
 
 Most coding agents, with [skills.sh](https://skills.sh), all skills or the ones you pick:
 
 ```
-npx skills add DrawnUi/skills
-npx skills add DrawnUi/skills --skill cross-platform-app
+npx skills add DrawnUi/DrawnUi.Skills
+npx skills add DrawnUi/DrawnUi.Skills --skill cross-platform-app
 ```
 
 Codex:
 
 ```
-$skill-installer install https://github.com/DrawnUi/skills/tree/main/skills/cross-platform-app
+$skill-installer install https://github.com/DrawnUi/DrawnUi.Skills/tree/main/skills/cross-platform-app
 ```
 
 Cursor and other agents that read `.agents/skills`: copy the folders from `skills/` into

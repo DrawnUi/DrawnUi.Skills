@@ -77,7 +77,7 @@ if (failed) process.exit(1);
 const copyText = (name, rel, text) => {
   if (rel !== "SKILL.md") return text;
   const end = text.indexOf("\n---", 4);
-  const note = `\n<!-- Copy of skills/${name} in https://github.com/DrawnUi/skills: edit it there, this file is overwritten. -->\n`;
+  const note = `\n<!-- Copy of skills/${name} in https://github.com/DrawnUi/DrawnUi.Skills: edit it there, this file is overwritten. -->\n`;
   return text.slice(0, end + 4) + note + text.slice(end + 4);
 };
 

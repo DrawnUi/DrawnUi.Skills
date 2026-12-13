@@ -5,7 +5,7 @@
   "author": { "name": "DrawnUI", "url": "https://drawnui.net" },
   "homepage": "https://drawnui.net",
   "icon": "assets/icon.png",
-  "repository": "https://github.com/DrawnUi/skills",
+  "repository": "https://github.com/DrawnUi/DrawnUi.Skills",
   "license": "MIT",
   "keywords": ["drawnui", "skia", "cross-platform", "rust", "dotnet", "maui", "react", "ui"]
 }
