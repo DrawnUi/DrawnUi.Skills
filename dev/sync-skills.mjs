@@ -4,6 +4,7 @@
 //
 //   node dev/sync-skills.mjs           check only: guard + report every copy that differs
 //   node dev/sync-skills.mjs --write   write skills/ into the copies
+//   --write --adopt                    also overwrite refused copies, after merging their edits here
 //
 // A copy is overwritten only when it is the one this script wrote last time (dev/copies.json), or, on
 // its first write, when git has no uncommitted change on it. A copy edited anywhere else is refused
@@ -41,6 +42,7 @@ export const COPIED = [
   ["drawnui-opentk", NET("drawnui-opentk")],
   ["drawnui-net-harness", NET("drawnui-net-harness")],
   ["drawnui-react", [[reactRepo, "skills/drawnui-react"]]],
+  ["drawnui-web-tweaks", NET("drawnui-web-tweaks")],
   ["drawnui-3d", NET("drawnui-3d")],
   ["drawnui-game", NET("drawnui-game")],
   ["drawnui-shaders", NET("drawnui-shaders")],
@@ -49,6 +51,8 @@ export const COPIED = [
 ];
 
 const write = process.argv.includes("--write");
+// --adopt: also overwrite copies refused as edited elsewhere, once their edits are merged into the hub.
+const adopt = write && process.argv.includes("--adopt");
 const skills = join(repo, "skills");
 const manifestPath = join(repo, "dev", "copies.json");
 const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
@@ -95,7 +99,7 @@ for (const [name, copies] of COPIED) {
       const want = copyText(name, rel, readFileSync(f, "utf8"));
       const have = existsSync(target) ? readFileSync(target, "utf8") : null;
       if (have !== null && hash(have) === hash(want)) { manifest[key] = hash(want); continue; }
-      const ours = have === null || manifest[key] === hash(have) || (!manifest[key] && gitClean(root, join(sub, rel)));
+      const ours = adopt || have === null || manifest[key] === hash(have) || (!manifest[key] && gitClean(root, join(sub, rel)));
       if (!ours) {
         console.error(`edited outside the hub: ${key} (move the edit into skills/${name}/${rel} here)`);
         failed = true;
@@ -112,4 +116,8 @@ for (const [name, copies] of COPIED) {
 }
 if (write) writeFileSync(manifestPath, JSON.stringify(Object.fromEntries(Object.entries(manifest).sort()), null, 2) + "\n");
 if (failed) process.exit(1);
-console.log(write ? "all copies written" : differ ? `${differ} copies differ: run with --write` : "all copies match the hub");
+if (!write && differ) {
+  console.error(`${differ} copies differ from the hub: run node dev/sync-skills.mjs --write in the hub`);
+  process.exit(1);
+}
+console.log(write ? "all copies written" : "all copies match the hub");
