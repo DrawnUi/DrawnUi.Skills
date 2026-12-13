@@ -65,7 +65,11 @@ errors along the way.
    navigation, streaks with a badge, insights with charts over weeks, per-habit color and icon,
    repeat days, reminder time, themes, backup and restore, remove sample data), and build all of
    them. Every category has insights or stats, date or period navigation, and export / backup in
-   its list unless real apps of that kind truly lack them. The done check ticks this list item by item. Ask the user only when the request is
+   its list unless real apps of that kind truly lack them. The done check ticks this list item by item.
+   **No control that does nothing.** Every switch, button and field works on every platform it
+   shows on. A feature the platform cannot do there (notifications, camera, files) is left out of
+   the UI on that platform, never shown as a stored value with no effect; the final message lists
+   which platforms have it. Ask the user only when the request is
    truly open ("an app"); for a named kind, its category defines the scope.
 2. **Navigation.** Tabs for the main sections. Add / edit / detail screens cover the whole window,
    tab bar included, as on iOS and Android (a full-screen modal sheet or a pushed page without the
@@ -126,15 +130,17 @@ errors along the way.
 
 | Screen | What it has |
 |---|---|
-| Today | logo and name; hero scene with a progress ring, the date and a line that follows the day's score, plus a focal element that reacts (a fire that grows as habits are done, drifting clouds); a strip of the week's days (tap one to look back, each with a small score bar); heading with New habit; one card per habit (one column on phones, two on wide windows): icon tile in its color, name, short schedule and reminder time, flame and streak, a row of dots for the week, a big check (or "Rest day" when not due), a more button that opens Edit; the whole card toggles; confetti when the last habit of the day is done; "Includes sample habits · Remove samples"; empty state with the logo, "New habit" and "Start with examples" (six weeks of history) |
-| Add / Edit habit (full-screen sheet over the tab bar) | Back, live preview card, name, icon grid, color swatches, repeat days (M to S), reminder time, Save (disabled while invalid), Delete when editing |
+| Today | logo and name; hero scene with a progress ring, the date and a line that follows the day's score, plus a focal element that reacts (a fire that grows as habits are done, drifting clouds); a strip of the week's days (tap one to look back, each with a small score bar); heading with New habit; one card per habit (one column on phones, two on wide windows): icon tile in its color, name, short schedule and reminder time (where reminders fire), flame and streak, a row of dots for the week, a big check (or "Rest day" when not due), a more button that opens Edit; the whole card toggles; confetti when the last habit of the day is done; "Includes sample habits · Remove samples"; empty state with the logo, "New habit" and "Start with examples" (six weeks of history) |
+| Add / Edit habit (full-screen sheet over the tab bar) | Back, live preview card, name, icon grid, color swatches, repeat days (M to S), reminder time (where reminders fire), Save (disabled while invalid), Delete when editing |
 | Insights | last 28 days: stat cards (completion, longest streak now, perfect days, strongest weekday), daily completion bars, completion by weekday, per habit rate bar with best and current streak |
-| Settings | theme Light / Dark, reminders on / off, copy backup and restore backup (paste), remove sample habits, reset all data with a confirm dialog, about with the logo |
+| Settings | theme Light / Dark, reminders on / off (where reminders fire, with the permission request), copy backup and restore backup (paste), remove sample habits, reset all data with a confirm dialog, about with the logo |
 
-Reminders: the time is stored per habit and shown in the UI on every platform; the notification
-itself is scheduled per platform (Android AlarmManager + notification channel, iOS
-UNUserNotificationCenter, desktop OS toast while the app or its tray runs, web Notification API
-while the tab is open). Say which platforms schedule it in the final message.
+Reminders: a reminder time shows only where a notification really fires at that time. Schedule
+it per platform (Android AlarmManager + notification channel, iOS UNUserNotificationCenter,
+desktop OS notification while the app or its tray runs, web Notification API while the tab is
+open, after the user grants permission). Where it cannot be scheduled, leave out the reminder
+picker, the time on the card and the Settings switch on that platform. The final message lists
+the platforms that notify.
 
 Streak rules real apps use: count only the days the habit is due, an open today does not break
 the streak, days before the habit existed are not misses.
