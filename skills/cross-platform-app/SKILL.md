@@ -60,19 +60,33 @@ demo, not a habit tracker. The bar: put next to the same request built without t
 (an agent's default stack), ours wins clearly on look, completeness, smoothness and on build
 errors along the way.
 
-1. **Scope from real apps.** Before code, list the screens and features two or three well-known
-   apps of that category share, and build all of them. Ask the user only when the request is
+1. **Scope from real apps.** Before code, write down the top features two or three well-known
+   apps of that category share (for a habit tracker: daily check-off, streaks with a badge,
+   history calendar, per-habit color and icon, repeat days, reminder time, themes), and build all
+   of them. The done check ticks this list item by item. Ask the user only when the request is
    truly open ("an app"); for a named kind, its category defines the scope.
-2. **Navigation.** Tabs for the main sections, pushed pages for detail and editing, Back that
-   works (button, Escape, Android back, browser back where the engine supports it). Use the
-   engine's shell (`SkiaShell`), not screens swapped by hand.
+2. **Navigation.** Tabs for the main sections. Add / edit / detail screens cover the whole window,
+   tab bar included, as on iOS and Android (a full-screen modal sheet or a pushed page without the
+   tab bar), with Back in their header. Back works from the button, Escape, Android back and the
+   browser where the engine supports it. Use the engine's shell (`SkiaShell`), not screens swapped
+   by hand.
 3. **Design from the first screen.** Pick a palette (background, card, text, muted text, accent,
    danger, plus one color per user item when the category uses them), one type scale (title,
    heading, body, small), one spacing step, one corner radius. Line icons as SVG (the template's
    emoji and symbol fonts are small subsets: icons drawn as text show as boxes). Every list has a
    real empty state: picture, one line of what goes here, the button that fills it, and sample data
    to try. Light and dark themes when the category has them. On wide windows the content keeps a
-   readable column (about 640 pt) centered, as phone apps do on a desktop.
+   readable column (about 640 pt) centered, as phone apps do on a desktop, and everything that
+   belongs to the page stays inside that column: the Add action sits in the page header (never a
+   floating button pinned to the window corner), sheet headers and Back too; the tab bar items sit
+   in a centered group (about 480 pt), or the tabs become a side rail on desktop widths.
+   **Contrast**: every text on a filled background reaches WCAG AA 4.5:1 in both themes (white on
+   the filled accent, not dark text on a mid-tone); colored text (streaks, links) only where it
+   passes on that theme's background, else regular text next to a colored icon. Disabled buttons
+   change color (line background, muted text), not opacity.
+   **Sample data** ("Start with examples") fills EVERY screen at its best on the first run:
+   weeks of mixed done and missed days, different streak lengths, reminders set, so history,
+   charts and stats are alive, never one filled cell and "100%".
 4. **Motion.** Every tap answers: the pressed card shrinks to about 0.96 and springs back
    (70 ms down, 180 ms up, cubic out); state changes (check marks, progress rings) update in place;
    pages slide.
@@ -83,10 +97,15 @@ errors along the way.
 
 | Screen | What it has |
 |---|---|
-| Today | date, progress ring (done of due today), one card per habit due today: icon in its color, name, streak, check circle; tap the card marks it done; edit button; "+" button; empty state with "Add your first habit" and "Start with examples" |
-| Add / Edit habit | live preview card, name, icon grid, color swatches, repeat days (M to S), Save (disabled while invalid), Delete when editing |
+| Today | date and "+" in the header, progress ring (done of due today), one card per habit due today: icon in its color, name, streak with a flame badge from 3 days, reminder time, check circle; tap the card marks it done; edit button; empty state with "Add your first habit" and "Start with examples" (six weeks of history) |
+| Add / Edit habit (full-screen sheet over the tab bar) | Back, live preview card, name, icon grid, color swatches, repeat days (M to S), reminder time, Save (disabled while invalid), Delete when editing |
 | History | per habit: 5-week calendar grid Monday first, today outlined, current streak, best streak, done rate since the habit was added |
-| Settings | theme Dark / Light, reset all data with a confirm dialog, about |
+| Settings | theme Dark / Light, reminders on / off, reset all data with a confirm dialog, about |
+
+Reminders: the time is stored per habit and shown in the UI on every platform; the notification
+itself is scheduled per platform (Android AlarmManager + notification channel, iOS
+UNUserNotificationCenter, desktop OS toast while the app or its tray runs, web Notification API
+while the tab is open). Say which platforms schedule it in the final message.
 
 Streak rules real apps use: count only the days the habit is due, an open today does not break
 the streak, days before the habit existed are not misses.
@@ -95,9 +114,10 @@ the streak, days before the habit existed are not misses.
 
 Before saying done, compare the result with a real app of that kind, screen by screen, from
 captures (headless PNGs or browser screenshots, every screen, both themes, one wide window).
-For each screen: does a real app show more, does any text clip or wrap badly, does an icon show as
+Tick the feature list from step 1 item by item. For each screen: does a real app show more, does any text clip or wrap badly, does an icon show as
 a box, is the empty state real, does Back return where the user came from, does a restart keep the
-data. Fix and capture again until the app could stand next to the real one. Never stop at one
+data, does every filled control pass 4.5:1, is anything pinned to the window edge on the wide
+capture instead of the content column. Fix and capture again until the app could stand next to the real one. Never stop at one
 screen.
 
 ## What works today

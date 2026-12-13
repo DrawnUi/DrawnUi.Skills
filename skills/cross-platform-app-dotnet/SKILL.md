@@ -192,7 +192,8 @@ Now build the complete app the user asked for, in the scope of a real product of
 
 - **Navigation**: `SkiaShell` for routes and Back (`GoToAsync("edit?id=3")`, `PopAsync()`),
   modals, popups and toasts (`ShowToast`); tabs with `SkiaViewSwitcher` (`SelectedIndex`,
-  `AnimateTabs`), each tab its own page. See `drawnui` § SkiaShell for hosting per head.
+  `AnimateTabs`), each tab its own page. Add / edit screens open full-screen over the tab bar with
+  `PushModalAsync` and carry their own header with Back. See `drawnui` § SkiaShell for hosting per head.
 - **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
   glyphs as icons.
 - **Tap answer**: first line of every tap handler,

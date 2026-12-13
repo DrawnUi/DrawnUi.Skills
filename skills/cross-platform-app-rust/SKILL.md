@@ -235,22 +235,50 @@ fn shell(app: &mut App) -> Build<SkiaShell> {
         .tab_bar_color(p.card)
         .tab_bar_height(64.0)
         .tabs([("today", "Today"), ("history", "History"), ("settings", "Settings")])
-        .nav_bar_template(move |_app: &mut App, info: &ShellNavBarInfo| nav_bar(info, p))
         .tab_bar_template(move |app: &mut App, info: &ShellTabBarInfo| tab_bar(app, info, p))
         .on_tab_selected(|_me, app: &mut App, _cx, index| app.tab = index)
         .route("today", |app: &mut App, _: &ShellArguments| today_page(app))
         .route("history", |app: &mut App, _: &ShellArguments| history_page(app))
         .route("settings", |app: &mut App, _: &ShellArguments| settings_page(app))
-        .route("edit", |app: &mut App, _: &ShellArguments| edit_page(app))
 }
 ```
 
 Full shell API (bars, arguments, deep links, defaults): https://docs.rs/drawnui (`SkiaShell`), engine rules in `drawnui` (SkiaShell); a shell in a translated app: `drawnui-rust` § SkiaShell in a localized app.
-Push a page with `cx.go_to(shell, "edit", true)` (arguments: `cx.go_to_with(shell, route, true,
-args)`), go back with `cx.go_back(shell, true)`, switch tabs with `cx.select_tab(shell, i)`. The
-nav bar template gets `info.shell`, `info.title`, `info.can_go_back`: put a Back button there with
-`Aria::BUTTON` and the name "Back". In the tab bar give each tab `Aria::TAB`, its name, and an
-observer that colors the selected one from `app.tab`. Dialogs: `cx.open_popup(shell, content,
+Pages pushed with `cx.go_to(shell, route, true)` live inside the tab, ABOVE the tab bar: use
+them for drill-down inside a section. Add / edit screens cover the tab bar as a full-screen modal
+sheet with its own header (Back + title), built from the app state when it opens:
+
+```rust
+fn open_editor(app: &mut App, cx: &mut Cx<'_>, shell: ControlId, id: Option<u32>) {
+    app.editing = id;
+    app.draft = id.and_then(|id| app.habit(id).cloned()).unwrap_or_else(Habit::new);
+    let sheet = edit_sheet(app); // SkiaLayout::column().fill().background_color(p.bg): header + SkiaScroll
+    app.sheet_open = true;
+    cx.push_modal(shell, sheet, ModalOptions { use_gestures: true, ..ModalOptions::default() });
+}
+// Save, Delete and the header's Back: app.sheet_open = false; cx.pop_modal(shell, true);
+```
+
+Escape closes it like Back, from the window-level key handler in `src/configure.rs`:
+
+```rust
+fn configure_ui(ui: drawnui::Ui<App>) -> drawnui::Ui<App> {
+    ui.on_key_down(|app: &mut App, e: &drawnui::KeyEvent<'_>, cx: &mut drawnui::Cx<'_>| {
+        if e.kind != drawnui::KeyKind::Down || e.handled || e.key != "Escape" || !app.sheet_open {
+            return false;
+        }
+        app.sheet_open = false;
+        cx.go_back(app.shell, true); // pops the top popup or modal
+        true
+    })
+}
+```
+
+Switch tabs with `cx.select_tab(shell, i)`. In the tab bar template give each tab `Aria::TAB`,
+its name, an observer that colors the selected one from `app.tab`, and put the tabs in a centered
+group: `SkiaWrap::new().width_request(480.0).horizontal_options(LayoutOptions::Center).split(3)`.
+The page header holds the Add button (`page(title, subtitle, Some(add_button), content)`), so it
+stays inside the content column on wide windows. Dialogs: `cx.open_popup(shell, content,
 PopupOptions::default())` and `cx.close_popup(shell, true)`; short notes: `cx.show_toast(shell,
 "Habit deleted", 1800.0)`.
 
@@ -319,6 +347,44 @@ fn rebuild(app: &mut App, cx: &mut Cx<'_>, tab: usize) {
   in observers), roles `Aria::CHECKBOX`, `Aria::RADIO`, `Aria::TAB`; a live summary line takes
   `.accessibility_live(Aria::LIVE_POLITE)`.
 - Text alignment enum: `TextAlignment::Center`.
+- Palette with a `fill` color for filled buttons and selected segments (white text on it, at
+  least 4.5:1, e.g. `#3B5BDB`) separate from `accent` for accent text and icons on the background.
+  Disabled buttons: `set_background_color(p.line)` + `set_text_color(p.muted)`, not opacity.
+- Switch: `SkiaSwitch::new().is_toggled(on).color_frame_on(p.fill).on_toggled(|_me, app: &mut App, _cx, on| ...)`.
+
+**Sample data** fills every screen: "Start with examples" writes habits created weeks ago with
+done days behind them (a streak running into yesterday, one miss before it, a mixed past from a
+deterministic hash so the look is stable between runs):
+
+```rust
+fn seed_examples(saved: &mut Saved) {
+    let t = today();
+    for (name, icon, color, days, rate, streak, reminder) in [
+        ("Drink 8 glasses of water", 0, 4, [true; 7], 85, 12, Some(9 * 60)),
+        ("Read 10 pages", 1, 5, [true; 7], 70, 5, Some(21 * 60)),
+        // ...
+    ] {
+        let id = saved.next_id;
+        saved.next_id += 1;
+        let h = Habit { id, name: name.into(), icon, color, days, created: t - 41, reminder };
+        let (mut left, mut day) = (streak, t - 1);
+        while day >= h.created {
+            if h.due(day) {
+                let mut x = (id as u64) << 32 ^ day as u64; // splitmix: no weekday stripes
+                x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+                x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+                let hash = ((x ^ (x >> 31)) % 100) as i64;
+                let done = if left > 0 { left -= 1; true } else if left == 0 { left = -1; false } else { hash < rate };
+                if done {
+                    saved.done.insert((id, day));
+                }
+            }
+            day -= 1;
+        }
+        saved.habits.push(h);
+    }
+}
+```
 
 **Test every screen.** One headless test walks the app like a user and saves a PNG per step;
 `cargo test --release`, then look at every PNG:

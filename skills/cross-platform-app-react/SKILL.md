@@ -105,7 +105,9 @@ React side of it (load `drawnui-react` first):
 - **Navigation**: `<SkiaShell Routes={...} Tabs={[...]} Titles={...}>`; inside a page
   `const shell = useShell()`, then `shell.GoToAsync("edit?id=3")`, `shell.GoBackAsync()`,
   `shell.ShowToast("Habit deleted")`. Each tab keeps its own page stack, browser Back works
-  (`UseBrowserHistory`, on by default). Own bars through `NavBarTemplate` / `TabBarTemplate`.
+  (`UseBrowserHistory`, on by default). Own bars through `NavBarTemplate` / `TabBarTemplate`. Add / edit screens
+  open full-screen over the tab bar with `shell.PushModalAsync(<EditSheet />)` and carry their own
+  header with Back.
 - **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
   glyphs as icons.
 - **Tap answer**: first line of every tap handler,
