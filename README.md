@@ -67,10 +67,15 @@ Reference skills the entry skills hand off to (Rust, then .NET, then React, then
 | `drawnui-port-net-to-rust` | porting DrawnUI .NET screens to Rust |
 | `drawnui` | DrawnUI for .NET: controls, layouts, caching, gestures, rendering |
 | `drawnui-fluent` | C# code-behind with fluent extensions |
+| `drawnui-xaml-to-codebehind` | XAML screens moved to C# code-behind |
 | `drawnui-blazor` | DrawnUI in Blazor WebAssembly |
+| `publish-drawnui-blazor-github-pages` | Blazor WebAssembly app live on GitHub Pages |
 | `drawnui-web-app` | pure WebAssembly apps (no Blazor) |
 | `drawnui-opentk` | OpenTK desktop head (Windows, Linux) |
+| `opengl-skia-state-restore` | raw OpenGL and DrawnUI on one context, no state clashes |
 | `drawnui-game` | games on DrawnUI for .NET |
+| `drawnui-godot-parallax-parity` | Godot parallax scenes matched in DrawnUI |
+| `skiacamera` | camera apps: preview, photos, video, live effects (DrawnUi.Maui.Camera) |
 | `drawnui-pdf` | DrawnUI layouts to PDF or images |
 | `drawnui-net-harness` | headless tests of DrawnUI controls in .NET |
 | `drawnui-react` | DrawnUI for React (`drawnui-react`) |
