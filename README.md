@@ -74,6 +74,7 @@ Reference skills the entry skills hand off to (Rust, then .NET, then React, then
 | `drawnui-pdf` | DrawnUI layouts to PDF or images |
 | `drawnui-net-harness` | headless tests of DrawnUI controls in .NET |
 | `drawnui-react` | DrawnUI for React (`drawnui-react`) |
+| `drawnui-web-tweaks` | browser builds in every engine: iPhone Safari, Android Chrome, WebViews, deploys |
 | `drawnui-3d` | 3D models and scenes inside a DrawnUI screen |
 | `drawnui-shaders` | SkSL shaders and porting GLSL / Shadertoy |
 | `skmech` | SkiaSharp SKMesh custom meshes |

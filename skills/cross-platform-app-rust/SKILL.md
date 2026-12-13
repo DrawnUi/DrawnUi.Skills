@@ -332,7 +332,7 @@ unsafe extern "C" {
 
 #[cfg(target_os = "emscripten")]
 fn read() -> Option<String> {
-    let js = std::ffi::CString::new(format!("localStorage.getItem('{NAME}') || ''")).ok()?;
+    let js = std::ffi::CString::new(format!("(() => {{ try {{ return localStorage.getItem('{NAME}') || ''; }} catch (e) {{ return ''; }} }})()")).ok()?;
     let out = unsafe { std::ffi::CStr::from_ptr(emscripten_run_script_string(js.as_ptr())) };
     let text = out.to_string_lossy().into_owned();
     (!text.is_empty()).then_some(text)
