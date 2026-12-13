@@ -4,6 +4,14 @@
   <img src="assets/hero-habit-tracker.webp" width="100%" alt="Prompt 'build me a habit tracker for desktop, phone and web' and the resulting Rust app: progress ring, week strip, habit cards with streaks, a hovered card and a New habit button, shown in a desktop window, a browser and on an Android phone">
 </p>
 
+## Quick start
+
+1. You need an AI coding agent (Claude Code, Codex, Cursor) and Node.js.
+2. Add the skills: `npx skills add DrawnUi/DrawnUi.Skills`
+3. In an empty folder, ask your agent: "build me a habit tracker for desktop, phone and web"
+
+It checks your machine, builds the app in Rust (or C# or React, if you ask for it) and runs it on desktop, in the browser and on your phone.
+
 ```
 npx skills add DrawnUi/DrawnUi.Skills
 ```
@@ -108,6 +116,7 @@ Same Notes screen built by the Rust, .NET and React skills, drawn the same way b
 ## Links
 
 - Skills guide: [drawnui.net/articles/ai-skills.html](https://drawnui.net/articles/ai-skills.html)
+- All skills online: [drawnui.org/skills](https://drawnui.org/skills)
 - DrawnUI for .NET: [drawnui.net](https://drawnui.net), [DrawnUi/DrawnUi.Net](https://github.com/DrawnUi/DrawnUi.Net)
 - DrawnUI for Rust: [crates.io/crates/drawnui](https://crates.io/crates/drawnui), [DrawnUi/DrawnUi.Rust](https://github.com/DrawnUi/DrawnUi.Rust)
 - DrawnUI for React: [npm drawnui-react](https://www.npmjs.com/package/drawnui-react), [helloreact.drawnui.net](https://helloreact.drawnui.net)
