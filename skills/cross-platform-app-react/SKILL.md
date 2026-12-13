@@ -1,6 +1,6 @@
 ---
 name: cross-platform-app-react
-description: Create a new web app with React and DrawnUI (npm `drawnui-react`) - a fully drawn, animated UI on a Skia canvas (CanvasKit WebAssembly) that looks the same in every desktop and phone browser, composed with React components and hooks, built with Vite. Checks Node, starts from the official template, writes a first screen with hover and accessibility, runs and builds it. Use when someone wants a React canvas app, a web app with a custom or game-like UI, a pixel-identical web UI on every browser, a React app drawn with Skia, or a web UI that shares its design with native DrawnUI apps.
+description: Create a new web app with React and DrawnUI (npm `drawnui-react`) - a fully drawn, animated UI on a Skia canvas (CanvasKit WebAssembly) that looks the same in every desktop and phone browser, composed with React components and hooks, built with Vite. Checks Node, starts from the official template, builds the complete app the user named (every screen of a real app of that kind, navigation with Back, deliberate design, hover and accessibility), runs and builds it. Use when someone wants a React canvas app, a web app with a custom or game-like UI, a pixel-identical web UI on every browser, a React app drawn with Skia, or a web UI that shares its design with native DrawnUI apps.
 license: MIT
 ---
 
@@ -137,6 +137,25 @@ export function save(data: unknown): void {
 
 Load once for the first state (`useState(() => load({ notes: [] as string[] }))`) and call
 `save(...)` after each change.
+
+## 7. Build the whole app
+
+Now build the complete app the user asked for, in the scope of a real product of that kind
+(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+React side of it (load `drawnui-react` first):
+
+- **Navigation**: `<SkiaShell Routes={...} Tabs={[...]} Titles={...}>`; inside a page
+  `const shell = useShell()`, then `shell.GoToAsync("edit?id=3")`, `shell.GoBackAsync()`,
+  `shell.ShowToast("Habit deleted")`. Each tab keeps its own page stack, browser Back works
+  (`UseBrowserHistory`, on by default). Own bars through `NavBarTemplate` / `TabBarTemplate`.
+- **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
+  glyphs as icons.
+- **Tap answer**: first line of every tap handler,
+  `control.ScaleToAsync(0.96, 0.96, 70, Easing.CubicOut).then(() => control.ScaleToAsync(1, 1, 180, Easing.CubicOut))`.
+- **Wide windows**: page content `WidthRequest={640} HorizontalOptions="Center"`.
+- **Test every screen** in Chromium and WebKit (Playwright): click through every screen, both
+  themes, a narrow and a wide window, screenshot each step and look at it, then reload and check
+  that the data is still there.
 
 ## Next
 

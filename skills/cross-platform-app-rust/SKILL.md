@@ -1,6 +1,6 @@
 ---
 name: cross-platform-app-rust
-description: Create a new cross-platform app in Rust with DrawnUI (the `drawnui` crate, Skia drawing) - one crate for Windows, macOS, Linux, the web (WebAssembly), Android and iOS. Checks prerequisites, starts from the official all-platform template, writes a first screen with hover and accessibility, runs it on desktop, in the browser and on phones, and renders it headless to a PNG. Use when someone wants a Rust GUI app, a Rust desktop and mobile app, a cross-platform Rust UI, a Rust app that also runs in the browser, or a Rust alternative to Electron, Flutter, Tauri, egui or Slint with a fully custom look.
+description: Create a new cross-platform app in Rust with DrawnUI (the `drawnui` crate, Skia drawing) - one crate for Windows, macOS, Linux, the web (WebAssembly), Android and iOS. Checks prerequisites, starts from the official all-platform template, builds the complete app the user named (every screen of a real app of that kind, tabs and Back, deliberate design, hover and accessibility), runs it on desktop, in the browser and on phones, and renders it headless to a PNG. Use when someone wants a Rust GUI app, a Rust desktop and mobile app, a cross-platform Rust UI, a Rust app that also runs in the browser, or a Rust alternative to Electron, Flutter, Tauri, egui or Slint with a fully custom look.
 license: MIT
 ---
 
@@ -439,6 +439,131 @@ SkiaButton::new("Add").on_tapped(|_me, app: &mut App, _cx| {
 
 Under `cfg(test)` the store reads and writes `target/test-data/<NAME>.json`, so tests never touch
 the user's real data; delete that file at the start of a test that needs a first start.
+
+## 8. Build the whole app
+
+Now build the complete app the user asked for, in the scope of a real product of that kind
+(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+pieces below are the Rust side of it; all of them compile against `drawnui` 1.8.4.
+
+**Shell: tabs, pages, Back.** Keep its handle in `App` (`shell: Handle<SkiaShell>`):
+
+```rust
+fn shell(app: &mut App) -> Build<SkiaShell> {
+    let p = pal(app.saved.dark);
+    SkiaShell::new()
+        .assign(&mut app.shell)
+        .page_background_color(p.bg)
+        .tab_bar_color(p.card)
+        .tab_bar_height(64.0)
+        .tabs([("today", "Today"), ("history", "History"), ("settings", "Settings")])
+        .nav_bar_template(move |_app: &mut App, info: &ShellNavBarInfo| nav_bar(info, p))
+        .tab_bar_template(move |app: &mut App, info: &ShellTabBarInfo| tab_bar(app, info, p))
+        .on_tab_selected(|_me, app: &mut App, _cx, index| app.tab = index)
+        .route("today", |app: &mut App, _: &ShellArguments| today_page(app))
+        .route("history", |app: &mut App, _: &ShellArguments| history_page(app))
+        .route("settings", |app: &mut App, _: &ShellArguments| settings_page(app))
+        .route("edit", |app: &mut App, _: &ShellArguments| edit_page(app))
+}
+```
+
+Push a page with `cx.go_to(shell, "edit", true)` (arguments: `cx.go_to_with(shell, route, true,
+args)`), go back with `cx.go_back(shell, true)`, switch tabs with `cx.select_tab(shell, i)`. The
+nav bar template gets `info.shell`, `info.title`, `info.can_go_back`: put a Back button there with
+`Aria::BUTTON` and the name "Back". In the tab bar give each tab `Aria::TAB`, its name, and an
+observer that colors the selected one from `app.tab`. Dialogs: `cx.open_popup(shell, content,
+PopupOptions::default())` and `cx.close_popup(shell, true)`; short notes: `cx.show_toast(shell,
+"Habit deleted", 1800.0)`.
+
+**Icons as SVG**, tinted per use (the template's emoji font is a small subset):
+
+```rust
+fn icon(body: &str, size: f32, color: Color) -> Build<SkiaSvg> {
+    let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</svg>"##);
+    SkiaSvg::new("").svg_string(svg).tint_color(color)
+        .width_request(size).height_request(size)
+        .vertical_options(LayoutOptions::Center)
+        .accessibility_role(Aria::PRESENTATION)
+}
+// icon(r#"<path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.8 6-11z"/>"#, 24.0, teal)
+```
+
+Write the format string as `r##"..."##`: the SVG holds `"#`, which ends an `r#` string.
+
+**Tap answer**, called first in every tap handler with `me.id()`:
+
+```rust
+fn press(cx: &mut Cx<'_>, id: ControlId) {
+    let a = cx.scale_to(id, 0.96, 0.96, 70.0, easing::cubic_out);
+    cx.on_finished(a, move |_app: &mut App, cx: &mut Cx<'_>| {
+        cx.scale_to(id, 1.0, 1.0, 180.0, easing::cubic_out);
+    });
+}
+```
+
+**State on screen.** Values that change in place (check circle, progress ring `ShapeType::Arc`
+with `value1(-90.0)` start and `set_value2(360.0 * ratio)` sweep, streak text) use observers:
+`.observe(move |me, app: &App| me.set_value2(...))`. Lists whose items come and go (habits added,
+deleted, reset) are rebuilt from the data after the change, in one helper every change calls:
+
+```rust
+fn changed(app: &mut App, cx: &mut Cx<'_>) {
+    store::save(&app.saved);
+    let list = app.today_list;
+    cx.clear_children(list);
+    for item in today_items(app) {
+        cx.add_child(list, item);
+    }
+}
+```
+
+**Theme switch**: rebuild the root under the same parent and return to the tab the user was on:
+
+```rust
+fn rebuild(app: &mut App, cx: &mut Cx<'_>, tab: usize) {
+    let root = app.root;
+    cx.clear_children(root);
+    let content = shell(app);
+    cx.add_child(root, content);
+    cx.after(root, 1.0, move |app: &mut App, cx: &mut Cx<'_>| cx.select_tab(app.shell, tab));
+}
+```
+
+**Layout details**:
+
+- Grids of equal cells (icon picker, color swatches, weekday chips, a calendar):
+  `SkiaWrap::new().split(7).spacing(6)` with `.fill_x()` children. There is no `columns()`.
+- Readable column on wide windows: the page's content gets `.width_request(640.0)
+  .horizontal_options(LayoutOptions::Center)`; on narrow screens it takes the screen width.
+  `maximum_width_request` alone keeps it on the left.
+- Toggles report their state with `.accessibility_is_pressed(Some(on))` (`set_accessibility_is_pressed`
+  in observers), roles `Aria::CHECKBOX`, `Aria::RADIO`, `Aria::TAB`; a live summary line takes
+  `.accessibility_live(Aria::LIVE_POLITE)`.
+- Text alignment enum: `TextAlignment::Center`.
+
+**Test every screen.** One headless test walks the app like a user and saves a PNG per step;
+`cargo test --release`, then look at every PNG:
+
+```rust
+#[test]
+fn screens() {
+    let _ = std::fs::remove_file("target/test-data/habits.json"); // first start
+    let mut h = host(); // Ui + fonts as in step 5, Headless::new(ui, 420, 860, 1.0)
+    h.save_png("target/shot-1-empty.png");
+    h.tap(210.0, 473.0); h.settle(); h.save_png("target/shot-2-today.png");
+    h.tap(382.0, 742.0); h.settle(); h.save_png("target/shot-3-add.png");
+    h.type_text("Stretch 5 minutes");
+    // ... every tab, both themes, an edit, then a second host = restart:
+    let again = host();
+    again.save_png("target/shot-after-restart.png");
+    let saved = std::fs::read_to_string("target/test-data/habits.json").unwrap();
+    assert!(saved.contains("Stretch 5 minutes"));
+}
+```
+
+Add one more test at 1280 x 800 for the wide window. Then run the desktop app and the web build
+once each through the same path (step 4) and check that the data is still there after a restart
+or a page reload.
 
 ## Next
 

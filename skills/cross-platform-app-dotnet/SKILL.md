@@ -1,6 +1,6 @@
 ---
 name: cross-platform-app-dotnet
-description: Create a new cross-platform app in C# / .NET with DrawnUI for .NET (Skia-drawn controls on SkiaSharp) - .NET MAUI for Android, iOS, macOS and Windows, plus WPF and OpenTK desktop heads (OpenTK adds Linux) and Blazor or pure WebAssembly web heads, all sharing one UI code. Checks the SDK and workloads, starts from the official templates, writes a first screen with hover and accessibility, builds and runs it per platform. Use when someone wants a .NET MAUI app with a custom or animated UI, a C# cross-platform app, one C# codebase for mobile, desktop and web, a C# app on Linux, or a drawn UI in WPF or Blazor.
+description: Create a new cross-platform app in C# / .NET with DrawnUI for .NET (Skia-drawn controls on SkiaSharp) - .NET MAUI for Android, iOS, macOS and Windows, plus WPF and OpenTK desktop heads (OpenTK adds Linux) and Blazor or pure WebAssembly web heads, all sharing one UI code. Checks the SDK and workloads, starts from the official templates, builds the complete app the user named (every screen of a real app of that kind, navigation, deliberate design, hover and accessibility), builds and runs it per platform. Use when someone wants a .NET MAUI app with a custom or animated UI, a C# cross-platform app, one C# codebase for mobile, desktop and web, a C# app on Linux, or a drawn UI in WPF or Blazor.
 license: MIT
 ---
 
@@ -283,6 +283,26 @@ public static partial class Store
     private static partial void SetItem(string key, string value);
 }
 ```
+
+## 8. Build the whole app
+
+Now build the complete app the user asked for, in the scope of a real product of that kind
+(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+.NET side of it (load `drawnui` and `drawnui-fluent` first):
+
+- **Navigation**: `SkiaShell` for routes and Back (`GoToAsync("edit?id=3")`, `PopAsync()`),
+  modals, popups and toasts (`ShowToast`); tabs with `SkiaViewSwitcher` (`SelectedIndex`,
+  `AnimateTabs`), each tab its own page. See `drawnui` § SkiaShell for hosting per head.
+- **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
+  glyphs as icons.
+- **Tap answer**: first line of every tap handler,
+  `_ = me.ScaleToAsync(0.96, 0.96, 70, Easing.CubicOut).ContinueWith(_ => me.ScaleToAsync(1, 1, 180, Easing.CubicOut));`
+- **State on screen**: values that change in place through `ObserveProperty` / `ObserveProperties`
+  on the view model; lists from an `ObservableCollection` as `ItemsSource` with an `ItemTemplate`.
+- **Wide windows**: page content `WidthRequest = 640, HorizontalOptions = Center`.
+- **Test every screen**: the headless harness (`drawnui-net-harness`) renders, taps and saves a
+  PNG per step; look at every capture, both themes, one wide window, then run each head once
+  through the same path and restart it to see the data kept.
 
 ## Next
 

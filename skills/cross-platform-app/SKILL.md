@@ -1,6 +1,6 @@
 ---
 name: cross-platform-app
-description: Build a new cross-platform app from one codebase - desktop (Windows, macOS, Linux), mobile (Android, iOS) and web - with a custom, animated UI that looks the same on every platform, drawn with Skia by DrawnUI. Picks the language (Rust, C# / .NET, or React / TypeScript for the web) from the project or the request, Rust when nothing says otherwise, then hands off to the setup skill for that language. Use when someone asks for a cross-platform app, a desktop and mobile app, one codebase for all platforms, an app for Windows, Mac, Linux, Android, iOS and the browser, a custom-designed or animated UI, or a pixel-identical app on every OS.
+description: Build a new cross-platform app from one codebase - desktop (Windows, macOS, Linux), mobile (Android, iOS) and web - with a custom, animated UI that looks the same on every platform, drawn with Skia by DrawnUI. Picks the language (Rust, C# / .NET, or React / TypeScript for the web) from the project or the request, Rust when nothing says otherwise, hands off to the setup skill for that language, then builds the complete app the user named, every screen a real app of that kind has, with navigation, a deliberate design and a screen-by-screen done check. Use when someone asks for a cross-platform app, a desktop and mobile app, one codebase for all platforms, an app for Windows, Mac, Linux, Android, iOS and the browser, a custom-designed or animated UI, or a pixel-identical app on every OS.
 license: MIT
 ---
 
@@ -49,8 +49,54 @@ follows with the same reach for teams that live in C#.
 ## 2. Hand off
 
 Load the language skill from the table and follow it from its first step: prerequisites, starter
-template, first screen, run on each platform. The engine skill `drawnui` explains layouts, caching,
+template, run on each platform, then step 3 below. The engine skill `drawnui` explains layouts, caching,
 gestures and controls for all three languages; the language skill says which other skills to load.
+
+## 3. Build the whole app
+
+The template is the start, never the result. After setup, build the COMPLETE app the user named,
+in the scope a real product of that kind has in the app stores. A one-screen toggle list is a
+demo, not a habit tracker.
+
+1. **Scope from real apps.** Before code, list the screens and features two or three well-known
+   apps of that category share, and build all of them. Ask the user only when the request is
+   truly open ("an app"); for a named kind, its category defines the scope.
+2. **Navigation.** Tabs for the main sections, pushed pages for detail and editing, Back that
+   works (button, Escape, Android back, browser back where the engine supports it). Use the
+   engine's shell (`SkiaShell`), not screens swapped by hand.
+3. **Design from the first screen.** Pick a palette (background, card, text, muted text, accent,
+   danger, plus one color per user item when the category uses them), one type scale (title,
+   heading, body, small), one spacing step, one corner radius. Line icons as SVG (the template's
+   emoji and symbol fonts are small subsets: icons drawn as text show as boxes). Every list has a
+   real empty state: picture, one line of what goes here, the button that fills it, and sample data
+   to try. Light and dark themes when the category has them. On wide windows the content keeps a
+   readable column (about 640 pt) centered, as phone apps do on a desktop.
+4. **Motion.** Every tap answers: the pressed card shrinks to about 0.96 and springs back
+   (70 ms down, 180 ms up, cubic out); state changes (check marks, progress rings) update in place;
+   pages slide.
+5. **Hover and accessibility** stay on every control (see "Every app ships with").
+6. **Data** survives a restart on every platform (each language skill has the store).
+
+### Worked example: habit tracker
+
+| Screen | What it has |
+|---|---|
+| Today | date, progress ring (done of due today), one card per habit due today: icon in its color, name, streak, check circle; tap the card marks it done; edit button; "+" button; empty state with "Add your first habit" and "Start with examples" |
+| Add / Edit habit | live preview card, name, icon grid, color swatches, repeat days (M to S), Save (disabled while invalid), Delete when editing |
+| History | per habit: 5-week calendar grid Monday first, today outlined, current streak, best streak, done rate since the habit was added |
+| Settings | theme Dark / Light, reset all data with a confirm dialog, about |
+
+Streak rules real apps use: count only the days the habit is due, an open today does not break
+the streak, days before the habit existed are not misses.
+
+### Done check
+
+Before saying done, compare the result with a real app of that kind, screen by screen, from
+captures (headless PNGs or browser screenshots, every screen, both themes, one wide window).
+For each screen: does a real app show more, does any text clip or wrap badly, does an icon show as
+a box, is the empty state real, does Back return where the user came from, does a restart keep the
+data. Fix and capture again until the app could stand next to the real one. Never stop at one
+screen.
 
 ## What works today
 
