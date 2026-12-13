@@ -6,16 +6,15 @@
 //   node dev/sync-skills.mjs --write   write skills/ into the copies
 //   --write --adopt                    also overwrite refused copies, after merging their edits here
 //
-// A copy is overwritten only when it is the one this script wrote last time (dev/copies.json), or, on
-// its first write, when git has no uncommitted change on it. A copy edited anywhere else is refused
-// ("edited outside the hub"): move that edit into skills/ here and run again.
+// A copy is overwritten only when it holds exactly what this script wrote last time (dev/copies.json).
+// A copy changed anywhere else, committed or not, is refused ("edited outside the hub"): merge that change
+// into skills/ here, then run with --write --adopt.
 //
 // Copy folders, from the repositories next to this one or from the environment:
 //   DRAWNUI_NET_REPOS  (default ../DrawnUi;../DrawnUi-net11)  docs/skills/<name>
 //   DRAWNUI_RUST_REPO  (default ../DrawnUi.Rust)              skills/<name>
 //   DRAWNUI_REACT_REPO (default ../DrawnUi.React)             skills/<name>
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,10 +80,6 @@ const copyText = (name, rel, text) => {
   const note = `\n<!-- Copy of skills/${name} in https://github.com/DrawnUi/skills: edit it there, this file is overwritten. -->\n`;
   return text.slice(0, end + 4) + note + text.slice(end + 4);
 };
-const gitClean = (root, path) => {
-  try { return execFileSync("git", ["-C", root, "status", "--porcelain", "--", path], { encoding: "utf8" }).trim() === ""; }
-  catch { return false; }
-};
 
 // 3. Compare (and write) every copy.
 let differ = 0;
@@ -99,7 +94,9 @@ for (const [name, copies] of COPIED) {
       const want = copyText(name, rel, readFileSync(f, "utf8"));
       const have = existsSync(target) ? readFileSync(target, "utf8") : null;
       if (have !== null && hash(have) === hash(want)) { manifest[key] = hash(want); continue; }
-      const ours = adopt || have === null || manifest[key] === hash(have) || (!manifest[key] && gitClean(root, join(sub, rel)));
+      // Ours = absent, or exactly what this script wrote last time. Any other content (a later commit in the
+    // repo, an uncommitted edit, a copy never written by the hub) is refused until merged here.
+    const ours = adopt || have === null || manifest[key] === hash(have);
       if (!ours) {
         console.error(`edited outside the hub: ${key} (move the edit into skills/${name}/${rel} here)`);
         failed = true;
