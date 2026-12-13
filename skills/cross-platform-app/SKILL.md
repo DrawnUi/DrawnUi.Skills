@@ -61,25 +61,38 @@ demo, not a habit tracker. The bar: put next to the same request built without t
 errors along the way.
 
 1. **Scope from real apps.** Before code, write down the top features two or three well-known
-   apps of that category share (for a habit tracker: daily check-off, streaks with a badge,
-   history calendar, per-habit color and icon, repeat days, reminder time, themes), and build all
-   of them. The done check ticks this list item by item. Ask the user only when the request is
+   apps of that category share (for a habit tracker: daily check-off, day / week view with date
+   navigation, streaks with a badge, insights with charts over weeks, per-habit color and icon,
+   repeat days, reminder time, themes, backup and restore, remove sample data), and build all of
+   them. Every category has insights or stats, date or period navigation, and export / backup in
+   its list unless real apps of that kind truly lack them. The done check ticks this list item by item. Ask the user only when the request is
    truly open ("an app"); for a named kind, its category defines the scope.
 2. **Navigation.** Tabs for the main sections. Add / edit / detail screens cover the whole window,
    tab bar included, as on iOS and Android (a full-screen modal sheet or a pushed page without the
    tab bar), with Back in their header. Back works from the button, Escape, Android back and the
    browser where the engine supports it. Use the engine's shell (`SkiaShell`), not screens swapped
    by hand.
-3. **Design from the first screen.** Pick a palette (background, card, text, muted text, accent,
+3. **Identity.** Every app gets a name (not the category word), an SVG logo used in the app bar,
+   the about card and the icon, a display font for headings (bundle an OFL face such as Poppins,
+   body text stays in the template font), and a deliberate palette with character: a warm or
+   brand hue for light and dark, never default gray cards on near-black. Where the category has
+   one, a hero: an illustration (SVG scene, day and night versions for the two themes) with a
+   greeting and today's progress.
+4. **Adaptive layout.** Pick the layout from the window width (about 900 pt): phones get a
+   bottom tab bar and one-column content; wide windows get a different layout that uses the
+   space: an app bar with the logo, the sections as tabs and settings on the right, content up to
+   about 1100 pt with more columns (a week grid instead of one day, stat cards four across, charts
+   side by side). Never a phone column floating in a desktop window. Rebuild the tree when the
+   width crosses the breakpoint.
+5. **Design from the first screen.** Pick a palette (background, card, text, muted text, accent,
    danger, plus one color per user item when the category uses them), one type scale (title,
    heading, body, small), one spacing step, one corner radius. Line icons as SVG (the template's
    emoji and symbol fonts are small subsets: icons drawn as text show as boxes). Every list has a
    real empty state: picture, one line of what goes here, the button that fills it, and sample data
-   to try. Light and dark themes when the category has them. On wide windows the content keeps a
-   readable column (about 640 pt) centered, as phone apps do on a desktop, and everything that
-   belongs to the page stays inside that column: the Add action sits in the page header (never a
-   floating button pinned to the window corner), sheet headers and Back too; the tab bar items sit
-   in a centered group (about 480 pt), or the tabs become a side rail on desktop widths.
+   to try. Light and dark themes when the category has them. Everything that belongs to the
+   page stays inside its content width: the Add action sits beside the section heading (never a
+   floating button pinned to the window corner), sheet headers and Back too; forms keep a readable
+   column (about 640 pt); a phone tab bar keeps its items in a centered group (about 480 pt).
    **Contrast**: every text on a filled background reaches WCAG AA 4.5:1 in both themes (white on
    the filled accent, not dark text on a mid-tone); colored text (streaks, links) only where it
    passes on that theme's background, else regular text next to a colored icon. Disabled buttons
@@ -87,20 +100,20 @@ errors along the way.
    **Sample data** ("Start with examples") fills EVERY screen at its best on the first run:
    weeks of mixed done and missed days, different streak lengths, reminders set, so history,
    charts and stats are alive, never one filled cell and "100%".
-4. **Motion.** Every tap answers: the pressed card shrinks to about 0.96 and springs back
+6. **Motion.** Every tap answers: the pressed card shrinks to about 0.96 and springs back
    (70 ms down, 180 ms up, cubic out); state changes (check marks, progress rings) update in place;
    pages slide.
-5. **Hover and accessibility** stay on every control (see "Every app ships with").
-6. **Data** survives a restart on every platform (each language skill has the store).
+7. **Hover and accessibility** stay on every control (see "Every app ships with").
+8. **Data** survives a restart on every platform (each language skill has the store).
 
 ### Worked example: habit tracker
 
 | Screen | What it has |
 |---|---|
-| Today | date and "+" in the header, progress ring (done of due today), one card per habit due today: icon in its color, name, streak with a flame badge from 3 days, reminder time, check circle; tap the card marks it done; edit button; empty state with "Add your first habit" and "Start with examples" (six weeks of history) |
+| Today | logo and name, hero scene with greeting and today's progress, "My habits" with New habit, a card with date navigation (previous, range, next, Today) and a Day / Week switch (Day on phones, Week on wide windows), then one line per habit: icon tile in its color, name, schedule and reminder time, a check circle per shown day (tap marks that day; days not due show a dot, future days wait), today's column tinted, flame and streak, a more button that opens Edit; "Includes sample habits · Remove samples"; empty state with the logo, "New habit" and "Start with examples" (six weeks of history) |
 | Add / Edit habit (full-screen sheet over the tab bar) | Back, live preview card, name, icon grid, color swatches, repeat days (M to S), reminder time, Save (disabled while invalid), Delete when editing |
-| History | per habit: 5-week calendar grid Monday first, today outlined, current streak, best streak, done rate since the habit was added |
-| Settings | theme Dark / Light, reminders on / off, reset all data with a confirm dialog, about |
+| Insights | last 28 days: stat cards (completion, longest streak now, perfect days, strongest weekday), daily completion bars, completion by weekday, per habit rate bar with best and current streak |
+| Settings | theme Light / Dark, reminders on / off, copy backup and restore backup (paste), remove sample habits, reset all data with a confirm dialog, about with the logo |
 
 Reminders: the time is stored per habit and shown in the UI on every platform; the notification
 itself is scheduled per platform (Android AlarmManager + notification channel, iOS
@@ -111,6 +124,11 @@ Streak rules real apps use: count only the days the habit is due, an open today 
 the streak, days before the habit existed are not misses.
 
 ### Done check
+
+The bar: build the same request the way an agent does without these skills (usually a React or
+Flutter web app) or take one already made, capture both at phone width (390) and desktop width
+(1366), and put them side by side. Ours must win clearly on look (identity, illustration,
+typography), on layout at both widths, and on scope; native targets alone do not win.
 
 Before saying done, compare the result with a real app of that kind, screen by screen, from
 captures (headless PNGs or browser screenshots, every screen, both themes, one wide window).

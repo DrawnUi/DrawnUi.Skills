@@ -282,6 +282,49 @@ stays inside the content column on wide windows. Dialogs: `cx.open_popup(shell, 
 PopupOptions::default())` and `cx.close_popup(shell, true)`; short notes: `cx.show_toast(shell,
 "Habit deleted", 1800.0)`.
 
+**Adaptive layout.** The window reports its size through `Ui::on_canvas_resized`; when the
+width crosses the breakpoint, set a flag and rebuild the tree (same rebuild as the theme switch).
+Wire it in `src/configure.rs` next to the key handler:
+
+```rust
+// configure_ui: ui.on_canvas_resized(resized).on_key_down(...)
+fn resized(app: &mut App, size: Size, cx: &mut Cx<'_>) {
+    let wide = size.width >= 900.0;
+    if wide != app.wide {
+        app.wide = wide;
+        rebuild(app, cx); // clear_children(root) + add_child(root, build_content(app)), back to app.tab
+    }
+}
+```
+
+`build_content` returns, for wide windows, a column with the app bar (logo, section tabs that call
+`cx.select_tab(app.shell, i)`, settings on the right) over the shell built with
+`.show_tab_bar(false)`; for phones, the shell with its tab bar. Pages take `app.wide` to choose
+their columns: `SkiaWrap::new().split(if app.wide { 4 } else { 2 })` for stat cards, a week grid
+instead of one day, charts side by side. Content width on wide windows: about 1100 pt
+(`.width_request(1100.0).horizontal_options(LayoutOptions::Center)`).
+
+**Identity.** Logo as an SVG string (`SkiaSvg::new("").svg_string(LOGO)`, gradients work), app
+name in `drawnui::run(APP_NAME, ..)` for the window title. Display font: put an OFL face in
+`assets/fonts` (for example Poppins-Bold.ttf and Poppins-SemiBold.ttf from
+https://github.com/google/fonts/tree/main/ofl/poppins, with its OFL.txt) and register it in
+`src/lib.rs` and in the headless test: `.font("FontDisplay", "assets/fonts/Poppins-Bold.ttf")`,
+`.font("FontTextTitle", "assets/fonts/Poppins-SemiBold.ttf")`. Hero: an SVG scene built in code
+(sky gradient, sun or moon, layered hill paths, trees) with a left-to-right fade into the card
+color, drawn with `.aspect(TransformAspect::AspectCover).horizontal_alignment(DrawImageAlignment::End)`
+inside a `SkiaShape` with `corner_radius` (it clips its children); text in a column on top. On
+phones give the scene its own box on the right (`width_request(210.0)`, `LayoutOptions::End`) so
+the greeting never sits on the sun.
+
+**Charts without a library**: bars are shapes. One bar = a `SkiaLayer` holding a track shape and
+a value shape of height `max * ratio` with `vertical_options(LayoutOptions::End)`; 28 of them in
+`SkiaWrap::new().split(28).spacing(4)`. Horizontal rate bars:
+`SkiaShape::new().fill_x().horizontal_fill_ratio(r)` over a track.
+
+**Backup** works the same on every platform through the clipboard: Copy backup =
+`cx.set_clipboard(serde_json::to_string(&app.saved)?)`; Restore = a sheet with a `SkiaEditor` the
+user pastes into, parsed with `serde_json::from_str::<Saved>`, then a rebuild.
+
 **Icons as SVG**, tinted per use (the template's emoji font is a small subset):
 
 ```rust
