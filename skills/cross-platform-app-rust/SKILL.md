@@ -314,7 +314,9 @@ https://github.com/google/fonts/tree/main/ofl/poppins, with its OFL.txt) and reg
 the hero's own size (`viewBox="0 0 {w} {h}"`, sky gradient, hill paths, trees, a left fade into
 the card color, `.aspect(TransformAspect::AspectCover)`), then the focal parts as separate
 controls placed with alignment and margins (sun, clouds, birds, a fire) so they stay in view at
-every width and can move, then the text column with a progress ring:
+every width and can move, then the text column with a progress ring. Night scenes get depth from
+layered ridges with a light rim stroke on each and a warm glow on the ground under the fire (a
+radial gradient on a `<circle>` flattened with `transform="translate(x y) scale(1 0.4)"`):
 
 ```rust
 // Ring: a track circle and an Arc shape (value1 = start degrees, value2 = sweep degrees).
@@ -391,8 +393,9 @@ the origin with `translation_x/y`, then `translate_to` a random point, `rotate_t
 and `fade_to(0.0)` over about a second; `cx.after(overlay, 1700.0, ..)` clears it.
 
 Ambient motion (clouds and birds drift, flames flicker) runs on ONE ticker for the window,
-started on the first `on_canvas_resized` and paused in `on_tab_selected` off its screen. The
-ticker closure has no `App`, so the list of moving controls is shared:
+started on the first `on_canvas_resized`, and runs only while it can be seen: its tab shown, the
+window not minimized, the hero not scrolled away. The ticker closure has no `App`, so the list
+of moving controls is shared:
 
 ```rust
 #[derive(Clone, Copy)]
@@ -405,10 +408,11 @@ enum Amb {
 //   app.amb.borrow_mut().push(Amb::Drift { id: h.into(), speed: 7.0, span: w + 280.0, phase: 0.0 });
 // A rebuild clears the list before it builds again.
 
-static MOTION: AtomicBool = AtomicBool::new(!cfg!(test)); // headless `settle` needs an end
+// Headless `settle` needs an end: no ticker in tests.
+static MOTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(!cfg!(test));
 
 fn start_motion(app: &mut App, cx: &mut Cx<'_>) {
-    if app.ticker.is_some() || !MOTION.load(Ordering::Relaxed) {
+    if app.ticker.is_some() || !MOTION.load(std::sync::atomic::Ordering::Relaxed) {
         return;
     }
     let amb = app.amb.clone();
@@ -427,6 +431,23 @@ fn start_motion(app: &mut App, cx: &mut Cx<'_>) {
         });
     }));
 }
+```
+
+Pause and resume it from one place. Call it from `on_tab_selected`, from the window's
+`Ui::on_visibility_changed` (in `configure_ui`:
+`.on_visibility_changed(|app: &mut App, visible: bool, cx: &mut drawnui::Cx<'_>| { app.hidden = !visible; motion_gate(app, cx); })`)
+and from the page scroll:
+
+```rust
+fn motion_gate(app: &App, cx: &mut Cx<'_>) {
+    if let Some(a) = app.ticker {
+        if app.tab == 0 && !app.hidden && !app.hero_away { cx.resume_animation(a) } else { cx.pause_animation(a) }
+    }
+}
+// Today page: page(app, content).on_scrolled(move |_me, app: &mut App, cx: &mut Cx<'_>, offset: Point| {
+//     let away = offset.y.abs() > hero_bottom;
+//     if away != app.hero_away { app.hero_away = away; motion_gate(app, cx); }
+// })
 ```
 
 Frames of an animation for review, headless: `tap` settles (the animation is over when it
@@ -533,7 +554,7 @@ fn seed_examples(saved: &mut Saved) {
     ] {
         let id = saved.next_id;
         saved.next_id += 1;
-        let h = Habit { id, name: name.into(), icon, color, days, created: t - 41, reminder };
+        let h = Habit { id, name: name.into(), icon, color, days, created: t - 41, reminder, sample: true };
         let (mut left, mut day) = (streak, t - 1);
         while day >= h.created {
             if h.due(day) {
@@ -566,7 +587,7 @@ fn screens() {
     h.tap(382.0, 742.0); h.settle(); h.save_png("target/shot-3-add.png");
     h.type_text("Stretch 5 minutes");
     // ... every tab, both themes, an edit, then a second host = restart:
-    let again = host();
+    let mut again = host();
     again.save_png("target/shot-after-restart.png");
     let saved = std::fs::read_to_string("target/test-data/habits.json").unwrap();
     assert!(saved.contains("Stretch 5 minutes"));
