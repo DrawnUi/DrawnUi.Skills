@@ -240,7 +240,7 @@ fn shell(app: &mut App) -> Build<SkiaShell> {
         .tab_bar_color(p.card)
         .tab_bar_height(64.0)
         .tabs([("today", "Today"), ("history", "History"), ("settings", "Settings")])
-        .tab_bar_template(move |app: &mut App, info: &ShellTabBarInfo| tab_bar(app, info, p))
+        .tab_bar_template(move |_app: &mut App, info: &ShellTabBarInfo| tab_bar(info, p))
         .on_tab_selected(|_me, app: &mut App, _cx, index| app.tab = index)
         .route("today", |app: &mut App, _: &ShellArguments| today_page(app))
         .route("history", |app: &mut App, _: &ShellArguments| history_page(app))
@@ -282,6 +282,44 @@ fn configure_ui(ui: drawnui::Ui<App>) -> drawnui::Ui<App> {
 Switch tabs with `cx.select_tab(shell, i)`. In the tab bar template give each tab `Aria::TAB`,
 its name, an observer that colors the selected one from `app.tab`, and put the tabs in a centered
 group: `SkiaWrap::new().width_request(480.0).horizontal_options(LayoutOptions::Center).split(3)`.
+`.center()` on a column centers the column, not its children: an icon over its caption needs
+`horizontal_options(LayoutOptions::Center)` on the icon and on the caption too.
+
+```rust
+const TABS: [(&str, &str); 3] = [(UI_TODAY, "Today"), (UI_HISTORY, "History"), (UI_SETTINGS, "Settings")];
+
+fn tab_bar(info: &ShellTabBarInfo, p: Pal) -> Build<SkiaLayout> {
+    let shell = info.shell;
+    let (on, off) = (p.accent, p.muted);
+    let items: Vec<Build<SkiaLayout>> = TABS
+        .iter()
+        .enumerate()
+        .map(|(i, (svg_body, name))| {
+            SkiaLayout::column()
+                .fill_x()
+                .spacing(2)
+                .padding((0, 8, 0, 8))
+                .accessibility_role(Aria::TAB)
+                .accessibility_label(*name)
+                .on_tapped(move |_me: &mut Mut<'_, SkiaLayout>, _app: &mut App, cx: &mut Cx<'_>| cx.select_tab(shell, i))
+                .children((
+                    icon(svg_body, 24.0, off)
+                        .horizontal_options(LayoutOptions::Center)
+                        .observe(move |me, app: &App| me.set_tint_color(if app.tab == i { on } else { off })),
+                    SkiaLabel::new(*name)
+                        .font_size(12.0)
+                        .text_color(off)
+                        .horizontal_options(LayoutOptions::Center)
+                        .observe(move |me, app: &App| me.set_text_color(if app.tab == i { on } else { off })),
+                ))
+        })
+        .collect();
+    SkiaLayout::column().fill().children((
+        SkiaShape::new().fill_x().height_request(1).background_color(p.line),
+        SkiaWrap::new().width_request(480.0).horizontal_options(LayoutOptions::Center).split(3).spacing(0).children(items),
+    ))
+}
+```
 A page is a `SkiaScroll` whose one content goes in `.content(...)` (it has no `.children`):
 
 ```rust
@@ -507,7 +545,7 @@ fn icon(body: &str, size: f32, color: Color) -> Build<SkiaSvg> {
     let svg = format!(r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{body}</svg>"##);
     SkiaSvg::new("").svg_string(svg).tint_color(color)
         .width_request(size).height_request(size)
-        .vertical_options(LayoutOptions::Center)
+        .center() // centered both ways: in a row, and over a caption in a column
         .accessibility_role(Aria::PRESENTATION)
 }
 // icon(r#"<path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.8 6-11z"/>"#, 24.0, teal)
