@@ -49,14 +49,16 @@ follows with the same reach for teams that live in C#.
 ## 2. Hand off
 
 Load the language skill from the table and follow it from its first step: prerequisites, starter
-template, run on each platform, then step 3 below. The engine skill `drawnui` explains layouts, caching,
+template, first screen, then the whole app (step 3 below), run on each platform. The engine skill `drawnui` explains layouts, caching,
 gestures and controls for all three languages; the language skill says which other skills to load.
 
 ## 3. Build the whole app
 
 The template is the start, never the result. After setup, build the COMPLETE app the user named,
 in the scope a real product of that kind has in the app stores. A one-screen toggle list is a
-demo, not a habit tracker.
+demo, not a habit tracker. The bar: put next to the same request built without these skills
+(an agent's default stack), ours wins clearly on look, completeness, smoothness and on build
+errors along the way.
 
 1. **Scope from real apps.** Before code, list the screens and features two or three well-known
    apps of that category share, and build all of them. Ask the user only when the request is

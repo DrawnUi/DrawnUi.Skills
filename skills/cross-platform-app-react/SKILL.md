@@ -51,6 +51,9 @@ to the name people see. `package.json` takes `drawnui-react` at `latest`; pin th
 
 ## 3. First screen
 
+This step shows the pattern every screen follows (state, builder, hover, role). It is not the
+result: the deliverable is the complete app the user named, built in the next step.
+
 Replace `src/MainPage.tsx`. The button takes a lighter color under the mouse, its hint tells screen
 readers what it does, and the count is announced when it changes:
 
@@ -93,7 +96,26 @@ A control that shows no text of its own (a switch, a slider, an icon button) get
 `AccessibilityLabel` saying what it controls, never its role. A tappable card or row gets
 `AccessibilityRole={Aria.RoleButton}`: that also gives it the hand cursor.
 
-## 4. Run and build
+## 4. Build the whole app (the deliverable)
+
+Now build the complete app the user asked for, in the scope of a real product of that kind
+(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+React side of it (load `drawnui-react` first):
+
+- **Navigation**: `<SkiaShell Routes={...} Tabs={[...]} Titles={...}>`; inside a page
+  `const shell = useShell()`, then `shell.GoToAsync("edit?id=3")`, `shell.GoBackAsync()`,
+  `shell.ShowToast("Habit deleted")`. Each tab keeps its own page stack, browser Back works
+  (`UseBrowserHistory`, on by default). Own bars through `NavBarTemplate` / `TabBarTemplate`.
+- **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
+  glyphs as icons.
+- **Tap answer**: first line of every tap handler,
+  `control.ScaleToAsync(0.96, 0.96, 70, Easing.CubicOut).then(() => control.ScaleToAsync(1, 1, 180, Easing.CubicOut))`.
+- **Wide windows**: page content `WidthRequest={640} HorizontalOptions="Center"`.
+- **Test every screen** in Chromium and WebKit (Playwright): click through every screen, both
+  themes, a narrow and a wide window, screenshot each step and look at it, then reload and check
+  that the data is still there.
+
+## 5. Run and build
 
 ```
 npm install
@@ -105,12 +127,12 @@ npm run preview      # serves dist/ to check the build
 `dist/` is a static site: upload it to any static host. It works in desktop and phone browsers
 alike; touch, mouse, wheel and keyboard all drive the same controls.
 
-## 5. Icon
+## 6. Icon
 
 Replace `public/favicon.ico` with the app's own icon (multi-size, 16 to 256 px); `index.html`
 already links it.
 
-## 6. Saving data
+## 7. Saving data
 
 Save the app's data as JSON in the browser's `localStorage`. `src/store.ts`:
 
@@ -137,25 +159,6 @@ export function save(data: unknown): void {
 
 Load once for the first state (`useState(() => load({ notes: [] as string[] }))`) and call
 `save(...)` after each change.
-
-## 7. Build the whole app
-
-Now build the complete app the user asked for, in the scope of a real product of that kind
-(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
-React side of it (load `drawnui-react` first):
-
-- **Navigation**: `<SkiaShell Routes={...} Tabs={[...]} Titles={...}>`; inside a page
-  `const shell = useShell()`, then `shell.GoToAsync("edit?id=3")`, `shell.GoBackAsync()`,
-  `shell.ShowToast("Habit deleted")`. Each tab keeps its own page stack, browser Back works
-  (`UseBrowserHistory`, on by default). Own bars through `NavBarTemplate` / `TabBarTemplate`.
-- **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
-  glyphs as icons.
-- **Tap answer**: first line of every tap handler,
-  `control.ScaleToAsync(0.96, 0.96, 70, Easing.CubicOut).then(() => control.ScaleToAsync(1, 1, 180, Easing.CubicOut))`.
-- **Wide windows**: page content `WidthRequest={640} HorizontalOptions="Center"`.
-- **Test every screen** in Chromium and WebKit (Playwright): click through every screen, both
-  themes, a narrow and a wide window, screenshot each step and look at it, then reload and check
-  that the data is still there.
 
 ## Next
 

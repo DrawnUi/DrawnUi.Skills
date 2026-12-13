@@ -102,6 +102,9 @@ MAUI pages derive from `BasePageReloadable`: C# Hot Reload rebuilds the screen o
 
 ## 4. First screen
 
+This step shows the pattern every screen follows (state, builder, hover, role). It is not the
+result: the deliverable is the complete app the user named, built in the next step.
+
 At startup, next to `UseDrawnUi`, make every label readable and every button a button for screen
 readers (in `MauiProgram.CreateMauiApp`, `App.OnStartup` for WPF, `Program.cs` for the others):
 
@@ -181,7 +184,27 @@ it controls, never its role.
 Text fields (`SkiaEditor`) come with a light gray field fill. On a dark design set
 `BackgroundColor` to the field color or `Colors.Transparent`.
 
-## 5. Build and run
+## 5. Build the whole app (the deliverable)
+
+Now build the complete app the user asked for, in the scope of a real product of that kind
+(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+.NET side of it (load `drawnui` and `drawnui-fluent` first):
+
+- **Navigation**: `SkiaShell` for routes and Back (`GoToAsync("edit?id=3")`, `PopAsync()`),
+  modals, popups and toasts (`ShowToast`); tabs with `SkiaViewSwitcher` (`SelectedIndex`,
+  `AnimateTabs`), each tab its own page. See `drawnui` § SkiaShell for hosting per head.
+- **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
+  glyphs as icons.
+- **Tap answer**: first line of every tap handler,
+  `_ = me.ScaleToAsync(0.96, 0.96, 70, Easing.CubicOut).ContinueWith(_ => me.ScaleToAsync(1, 1, 180, Easing.CubicOut));`
+- **State on screen**: values that change in place through `ObserveProperty` / `ObserveProperties`
+  on the view model; lists from an `ObservableCollection` as `ItemsSource` with an `ItemTemplate`.
+- **Wide windows**: page content `WidthRequest = 640, HorizontalOptions = Center`.
+- **Test every screen**: the headless harness (`drawnui-net-harness`) renders, taps and saves a
+  PNG per step; look at every capture, both themes, one wide window, then run each head once
+  through the same path and restart it to see the data kept.
+
+## 6. Build and run
 
 First `dotnet build` per head (restores the packages). Then:
 
@@ -200,7 +223,7 @@ executable; web heads `dotnet publish -c Release`, upload `bin/Release/net11.0/p
 On a desktop the MAUI template opens a phone-sized window (`DesktopWindow` in `MauiProgram.cs`);
 remove it for a normal resizable window.
 
-## 6. Icon
+## 7. Icon
 
 The templates ship the DrawnUI icon on every head. For the app's own icon, replace the file and
 keep its name:
@@ -209,7 +232,7 @@ keep its name:
 - WPF, OpenTK: `icon.ico`, multi-size 16 to 256 px (exe, window title bar, taskbar).
 - Blazor, pure WebAssembly: `wwwroot/favicon.ico`.
 
-## 7. Saving data
+## 8. Saving data
 
 Small settings (a theme, the last tab): MAUI `Preferences.Default.Set("theme", "dark")` and
 `Preferences.Default.Get("theme", "dark")`.
@@ -283,26 +306,6 @@ public static partial class Store
     private static partial void SetItem(string key, string value);
 }
 ```
-
-## 8. Build the whole app
-
-Now build the complete app the user asked for, in the scope of a real product of that kind
-(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
-.NET side of it (load `drawnui` and `drawnui-fluent` first):
-
-- **Navigation**: `SkiaShell` for routes and Back (`GoToAsync("edit?id=3")`, `PopAsync()`),
-  modals, popups and toasts (`ShowToast`); tabs with `SkiaViewSwitcher` (`SelectedIndex`,
-  `AnimateTabs`), each tab its own page. See `drawnui` § SkiaShell for hosting per head.
-- **Icons**: `SkiaSvg` with the SVG as a string and a tint color per use; never emoji or symbol
-  glyphs as icons.
-- **Tap answer**: first line of every tap handler,
-  `_ = me.ScaleToAsync(0.96, 0.96, 70, Easing.CubicOut).ContinueWith(_ => me.ScaleToAsync(1, 1, 180, Easing.CubicOut));`
-- **State on screen**: values that change in place through `ObserveProperty` / `ObserveProperties`
-  on the view model; lists from an `ObservableCollection` as `ItemsSource` with an `ItemTemplate`.
-- **Wide windows**: page content `WidthRequest = 640, HorizontalOptions = Center`.
-- **Test every screen**: the headless harness (`drawnui-net-harness`) renders, taps and saves a
-  PNG per step; look at every capture, both themes, one wide window, then run each head once
-  through the same path and restart it to see the data kept.
 
 ## Next
 
