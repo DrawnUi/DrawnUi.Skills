@@ -117,7 +117,8 @@ This step shows the pattern every screen follows (state, builder, hover, role). 
 result: the deliverable is the complete app the user named, built in the next step.
 
 Replace `src/app.rs` with the app's first screen. Every button gets hover and a screen-reader role
-from one helper, so they cannot drift apart:
+from one helper, so they cannot drift apart. `app.rs` is pulled into `lib.rs` with `include!`:
+plain `//` comments only (a `//!` comment there fails with E0753).
 
 ```rust
 // The app: its state (App) and its screen (build).
@@ -181,7 +182,11 @@ named (an icon, a label repeating the name) get `.accessibility_role(Aria::PRESE
 readers skip them; there is no `Aria::NONE`.
 
 Rounded corners: `corner_radius` exists on `SkiaShape`, `SkiaButton` and `SkiaEditor`, not on
-layouts. A rounded, tappable card is a `SkiaShape` wrapping a `SkiaRow`. Handlers that call methods
+layouts. `SkiaLayer`, `SkiaRow` and `SkiaStack` are builders, not types: they return
+`Build<SkiaLayout>`, so a handle is `Handle<SkiaLayout>` and a handler takes
+`&mut Mut<'_, SkiaLayout>`. Mixed children in one list: `Vec<Detached>` with
+`use drawnui::Detached;` (not in the prelude) and `.into()` on each. A rounded, tappable card is
+a `SkiaShape` wrapping a `SkiaRow`. Handlers that call methods
 on `me` or `cx` need the closure types written out (else error E0282):
 
 ```rust
@@ -277,6 +282,21 @@ fn configure_ui(ui: drawnui::Ui<App>) -> drawnui::Ui<App> {
 Switch tabs with `cx.select_tab(shell, i)`. In the tab bar template give each tab `Aria::TAB`,
 its name, an observer that colors the selected one from `app.tab`, and put the tabs in a centered
 group: `SkiaWrap::new().width_request(480.0).horizontal_options(LayoutOptions::Center).split(3)`.
+A page is a `SkiaScroll` whose one content goes in `.content(...)` (it has no `.children`):
+
+```rust
+fn page(app: &App, content: Build<SkiaLayout>) -> Build<SkiaScroll> {
+    SkiaScroll::new().fill().content(
+        SkiaLayout::column()
+            .fill_x()
+            .width_request(1100.0)
+            .horizontal_options(LayoutOptions::Center)
+            .padding((if app.wide { 24 } else { 16 }, 12, if app.wide { 24 } else { 16 }, 40))
+            .children((content,)),
+    )
+}
+```
+
 The page header holds the Add button (`page(title, subtitle, Some(add_button), content)`), so it
 stays inside the content column on wide windows. Dialogs: `cx.open_popup(shell, content,
 PopupOptions::default())` and `cx.close_popup(shell, true)`; short notes: `cx.show_toast(shell,
@@ -312,11 +332,13 @@ https://github.com/google/fonts/tree/main/ofl/poppins, with its OFL.txt) and reg
 `.font("FontTextTitle", "assets/fonts/Poppins-SemiBold.ttf")`. Hero: a `SkiaShape` with
 `corner_radius` (it clips its children) holding layers: the scene as an SVG string generated at
 the hero's own size (`viewBox="0 0 {w} {h}"`, sky gradient, hill paths, trees, a left fade into
-the card color, `.aspect(TransformAspect::AspectCover)`), then the focal parts as separate
+the card color; `.fill()` with `.aspect(TransformAspect::Fill)` stretches it over the whole hero,
+`AspectCover` when its viewBox already matches), then the focal parts as separate
 controls placed with alignment and margins (sun, clouds, birds, a fire) so they stay in view at
 every width and can move, then the text column with a progress ring. Night scenes get depth from
-layered ridges with a light rim stroke on each and a warm glow on the ground under the fire (a
-radial gradient on a `<circle>` flattened with `transform="translate(x y) scale(1 0.4)"`):
+layered ridges with a light rim stroke on each and a warm glow on the ground under the fire.
+Hard rule: a radial gradient on an SVG `<ellipse>` draws black; put it on a `<circle>` and
+flatten that with `transform="translate(x y) scale(1 0.4)"`:
 
 ```rust
 // Ring: a track circle and an Arc shape (value1 = start degrees, value2 = sweep degrees).
@@ -334,7 +356,9 @@ on `Cx`: `scale_to`, `translate_to`, `rotate_to`, `fade_to` (id, target, ms, eas
 `sin_in`, `bounce_out`, or any `fn(f32) -> f32`. Write properties of any control with
 `cx.any_mut(id)` (`set_scale_x`, `set_translation_x`, `set_rotation`, `set_opacity`) or a typed
 handle with `cx.get_mut(handle)` (`set_value2` on the ring). Keep the values you animate from in
-`App`: controls have setters, not getters.
+`App`: controls have setters, not getters. Text the user types the same way: a `SkiaEditor`
+has no text getter, so keep it in `App` from `.on_text_changed(|_me, app: &mut App, _cx, text|
+app.restore_text = text.to_owned())`.
 
 ```rust
 /// Settles like a spring: starts at `from`, overshoots 1, rests at 1.
@@ -464,7 +488,9 @@ for (i, ms) in [0.0, 30.0, 40.0, 50.0, 60.0, 80.0, 120.0, 200.0].iter().enumerat
 **Charts without a library**: bars are shapes. One bar = a `SkiaLayer` holding a track shape and
 a value shape of height `max * ratio` with `vertical_options(LayoutOptions::End)`; 28 of them in
 `SkiaWrap::new().split(28).spacing(4)`. Horizontal rate bars:
-`SkiaShape::new().fill_x().horizontal_fill_ratio(r)` over a track.
+`SkiaShape::new().fill_x().horizontal_fill_ratio(r)` over a track, and nothing after it that
+sets the horizontal options: a later `.horizontal_options(LayoutOptions::Start)` replaces the
+fill and the ratio is ignored.
 
 **Backup** works the same on every platform through the clipboard: Copy backup =
 `cx.set_clipboard(serde_json::to_string(&app.saved)?)`; Restore = a sheet with a `SkiaEditor` the
@@ -580,7 +606,9 @@ fn seed_examples(saved: &mut Saved) {
 ```rust
 #[test]
 fn screens() {
-    let _ = std::fs::remove_file("target/test-data/habits.json"); // first start
+    if let Some(f) = store::file() {
+        let _ = std::fs::remove_file(f); // first start
+    }
     let mut h = host(); // Ui + fonts as in step 6, Headless::new(ui, 420, 860, 1.0)
     h.save_png("target/shot-1-empty.png");
     h.tap(210.0, 473.0); h.settle(); h.save_png("target/shot-2-today.png");
@@ -589,7 +617,7 @@ fn screens() {
     // ... every tab, both themes, an edit, then a second host = restart:
     let mut again = host();
     again.save_png("target/shot-after-restart.png");
-    let saved = std::fs::read_to_string("target/test-data/habits.json").unwrap();
+    let saved = std::fs::read_to_string(store::file().unwrap()).unwrap();
     assert!(saved.contains("Stretch 5 minutes"));
 }
 ```
@@ -715,12 +743,14 @@ pub fn save<T: Serialize>(data: &T) {
 pub static ANDROID_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 #[cfg(not(target_os = "emscripten"))]
-fn file() -> Option<std::path::PathBuf> {
+pub fn file() -> Option<std::path::PathBuf> {
     #[allow(unused_imports)]
     use std::{env::var_os, path::PathBuf};
-    // Tests save under target/test-data, never into the user's real data.
+    // Tests save under target/test-data, never into the user's real data, one file per test:
+    // cargo runs tests in parallel, each on a thread named after the test.
     if cfg!(test) {
-        return Some(PathBuf::from("target/test-data").join(format!("{NAME}.json")));
+        let test = std::thread::current().name().unwrap_or("main").replace("::", "-");
+        return Some(PathBuf::from("target/test-data").join(format!("{NAME}-{test}.json")));
     }
     #[cfg(target_os = "android")]
     let dir = ANDROID_DIR.get().cloned();
@@ -820,8 +850,9 @@ SkiaButton::new("Add").on_tapped(|_me, app: &mut App, _cx| {
 })
 ```
 
-Under `cfg(test)` the store reads and writes `target/test-data/<NAME>.json`, so tests never touch
-the user's real data; delete that file at the start of a test that needs a first start.
+Under `cfg(test)` the store reads and writes `target/test-data/<NAME>-<test name>.json`: tests
+never touch the user's real data, and tests running in parallel never share a file. Delete
+`store::file()` at the start of a test that needs a first start.
 
 ## Next
 
