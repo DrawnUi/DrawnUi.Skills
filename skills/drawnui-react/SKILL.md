@@ -141,6 +141,18 @@ createRoot(document.getElementById("root")!).render(
   `PushModalAsync`, `ShowToast`, tabs), `Navigating` (set `e.Cancel`) / `Navigated` / `RouteChanged`, browser
   history + deep links (`UseBrowserHistory`), safe-area `Insets`. `RouteChanged` fires once when the shell starts (a deep link's
   page): a component that mounts later and needs the route reads `useShell().Route` or keeps the last value it got.
+  The built-in bar speaks the app's language: `BackText="‹  Retour"` and `HomeText="Accueil"` (screen readers get
+  Back without the arrow); `SkiaLabel.CopyButtonText` names the Copy button of a touch selection.
+  Own bars: `NavBarTemplate={(info) => <MyBar />}` (info: `Route`, `Title`, `CanGoBack`, `IsRoot`) replaces Back /
+  title / Home on every pushed page, NavBarHeight tall at the top; its buttons call `useShell().GoBackAsync()` /
+  `PopToRootAsync()`. `TabBarTemplate={(info) => <MyTabs />}` (info: `Tabs`, `SelectedTab`, re-rendered on every tab
+  change) replaces the tab bar, TabBarHeight tall at the bottom; it calls `SelectTabAsync(i)`. `ShowNavBar={false}`
+  starts pages at the top with no bar, `ShowTabBar={false}` lets the tab roots reach the bottom. `TabSelected(index)`
+  follows tab changes. The built-in Back, Home and tabs tint under the mouse (`ShellDefaults.NavButtonHoverColor`,
+  `TabHoverColor`).
+- Fullscreen from the app: `Super.SetFullscreen(on)` from a tap or a key handler (browsers allow it only right after
+  user input; a refused request logs a warning), `Super.IsFullscreen` reads the page's state, and
+  `Super.OnFullscreenChanged((on) => ...)` (returns the unsubscribe) runs once per change, the browser's Esc included.
 - Colors are DrawnUi strings everywhere: `#RGB`, `#ARGB`, `#RRGGBB`, `#AARRGGBB` (alpha FIRST, as in MAUI / C#), or
   `rgb()` / `rgba()`. When app code paints with CanvasKit directly (an offscreen `Surface`, a `Paint`), convert with
   `Super.ParseColor(color)`; never call `CK.parseColorString` (CSS order, reads `#22FFFFFF` as opaque cyan) or build
@@ -197,6 +209,10 @@ createRoot(document.getElementById("root")!).render(
   Changes under a hidden parent ask for no frame, its animators pause and go on when it shows again.
 - Web cache defaults: `SkiaLottie` uses `Operations`, `SkiaGif` no cache (the .NET `ImageDoubleBuffered` needs a
   background thread the browser does not have); set `UseCache` to override.
+- `Opacity` below 1 is drawn into the control's own paints where nothing in it can overlap: a label with text alone, a
+  shape with a fill alone, any control with `UseCache="Image"` (its cached image is drawn translucent). Those cost no
+  offscreen pass. Other translucent controls (with children, a stroke, shadows or effects) draw through an offscreen
+  layer, one pass per frame: for translucent rows in a list, put the opacity on the labels or cache the row as `Image`.
 - Transforms, 2D and 3D: applied at render around the arranged box, so layout never changes and the control's own
   cache stays valid while it moves or turns. MAUI names: `TranslationX` / `TranslationY` (points), `Rotation`
   (degrees, clockwise), `ScaleX` / `ScaleY` (`-1` mirrors), `SkewX` / `SkewY`, `Opacity`; `AnchorX` / `AnchorY` =
@@ -238,6 +254,9 @@ createRoot(document.getElementById("root")!).render(
   measured (a `MeasureVisible` list estimates rows it has not measured yet), so it lands on the row; a press, the
   wheel or another scroll cancels it, and `LoadMoreCommand` waits until it lands. It reaches any item of a templated
   list, Row, Wrap, Grid, split Column or Masonry that is the scroll's `Content`, shown or not.
+- `LoadMoreCommand` fires once per content within `LoadMoreOffset` of the end; a fling counts from where it will stop,
+  so the next page starts loading while the list still flies. It also counts the time a page takes to arrive (measured
+  from the last page, or `LoadMoreLatencyMs` when you know it), so a slow page is asked for early enough.
 - Effects: `VisualEffects={[effect]}` with `SkiaShaderEffect` (`ShaderSource` url or `ShaderCode`, Shadertoy
   uniforms `iResolution` / `iImageResolution` / `iTime` / `iOffset` / `iMouse` + `iImage1`, `SetUniform`,
   `UseBackground` Always / Once / Never), `ShaderDoubleTexturesEffect`, `ShaderTransitionEffect`,
@@ -477,9 +496,5 @@ renders through the canvas's WebGL 2 context.
 - On-screen FPS: `<SkiaLabelFps />` (C# SkiaLabelFps) as a sibling on top of your content, e.g. `{import.meta.env.DEV && <SkiaLabelFps VerticalOptions="End" HorizontalOptions="End" />}` inside a `<SkiaLayer>`. It shows the frames the canvas draws (measured over 0.5 s, 0 on a still screen) and asks for no frames itself; `ForceRefresh={true}` keeps the canvas drawing every frame, so it reads the rate the canvas reaches.
 - The accessibility overlay is the easiest automation hook: every accessible control is a DOM node with
   `role` / `aria-label` positioned over its drawn rect (labels expose their text). Drive UI tests through it.
-- Sharp screenshots in headless Playwright: launch Chromium with `--force-device-scale-factor=2` (plus
-  `--window-size=W,H`) and create the context with `viewport: null`. The canvas then draws at 2x. A context's
-  `deviceScaleFactor` emulation keeps the canvas at 1x: it sizes from `devicePixelContentBox`, which the emulation
-  leaves unscaled.
 - Nothing repaints while idle: an animation or a scroll must request frames (`Repaint()`, animators). If something
   moves in the overlay but not on screen, a cached parent was not staled (`RepaintComposition`).

@@ -541,6 +541,7 @@ struct App {
     list: Handle<SkiaLayout>,
     search: Handle<SkiaEditor>,
     submitted: Option<String>,
+    opened: Option<String>,
 }
 
 fn next_page(from: usize) -> Vec<String> {
@@ -551,19 +552,26 @@ fn next_page(from: usize) -> Vec<String> {
 struct Row {
     title: Handle<SkiaLabel>,
     subtitle: Handle<SkiaLabel>,
+    /// The item this view shows now: set in `bind`, read when the row is tapped.
+    index: Rc<Cell<usize>>,
 }
 
 fn row() -> (Build<SkiaLayout>, Row) {
     let (mut title, mut subtitle) = (Handle::default(), Handle::default());
-    let view = SkiaLayout::column().fill_x().padding((16, 10)).spacing(2).background_color(Color::from_rgb(30, 32, 40)).children((
+    let index = Rc::new(Cell::new(0));
+    let tapped = index.clone();
+    let view = SkiaLayout::column().fill_x().padding((16, 10)).spacing(2).background_color(Color::from_rgb(30, 32, 40))
+        .on_tapped(move |_me, app: &mut App, _cx| app.opened = Some(app.names[app.shown[tapped.get()]].clone()))
+        .children((
         SkiaLabel::new("").font_size(16).text_color(Color::WHITE).assign(&mut title),
         SkiaLabel::new("").font_size(13).text_color(Color::from_rgb(150, 156, 170)).assign(&mut subtitle),
     ));
-    (view, Row { title, subtitle })
+    (view, Row { title, subtitle, index })
 }
 
 /// Shows item `index` in a view the list hands over (a new one or a recycled one).
 fn bind_row(row: &Row, app: &App, index: usize, cx: &mut Cx) {
+    row.index.set(index);
     let name = &app.names[app.shown[index]];
     if let Some(mut l) = cx.get_mut(row.title) {
         l.set_text(name.clone());
@@ -592,6 +600,11 @@ fn list_for(app: &mut App) -> Build<SkiaScroll> {
         )
 }
 ```
+
+A row's view shows different items as it is recycled, so a tap (or a button inside the row) reads
+the item from the row itself: keep the index in the row's handles (`index: Rc<Cell<usize>>`, with
+`use std::{cell::Cell, rc::Rc}`), set it in `bind`, and read it in the handler, as `row()` above
+does.
 
 When the data changes, tell the list what changed (DrawnUI `ObservableCollection` events), and
 it binds and measures only that: `cx.items_inserted(list, index, count)` (a page appended),
@@ -690,7 +703,8 @@ sets the budget (default 2 ms; 0: every picture at once).
 GPU memory: Skia keeps uploaded pictures, cache surfaces and other GPU resources up to a budget of
 3 screens of 4-byte pixels, the screen being the largest area the app can draw in (the monitor its
 window is on, the browser's screen, a phone's screen without its system bars): 27 MB on a
-1080 x 2186 phone area, 42 MB on a 2560 x 1440 monitor. Measured on an Android phone with photo
+1080 x 2186 phone area, 42 MB on a 2560 x 1440 monitor. In the browser the automatic budget
+leaves Skia's own default. Measured on an Android phone with photo
 lists and feeds, 3 screens keep the same frames and placeholders as larger budgets with less GPU
 memory. What lies past the budget that nothing uses is freed. `drawnui::set_gpu_resource_cache_bytes(bytes)` sets another budget (0:
 Skia's own 256 MB; -1: the default); every GPU platform applies it at its next frame.
