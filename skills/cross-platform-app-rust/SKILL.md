@@ -337,8 +337,12 @@ the card color; `.fill()` with `.aspect(TransformAspect::Fill)` stretches it ove
 controls placed with alignment and margins (sun, clouds, birds, a fire) so they stay in view at
 every width and can move, then the text column with a progress ring. Night scenes get depth from
 layered ridges with a light rim stroke on each and a warm glow on the ground under the fire.
-Hard rule: a radial gradient on an SVG `<ellipse>` draws black; put it on a `<circle>` and
-flatten that with `transform="translate(x y) scale(1 0.4)"`:
+Radial gradients on an `<ellipse>`: Skia's SVG module gives an ellipse an empty bounding box, so
+a gradient in the default `objectBoundingBox` units draws black. Either draw a `<circle>` flattened
+around its center, `transform="translate(0 cy) scale(1 ry/rx) translate(0 -cy)"`, with the default
+gradient (the browser look: the gradient stretches with the shape), or keep the `<ellipse>` and
+give the gradient `gradientUnits="userSpaceOnUse"` with `cx`, `cy`, `r` in user units (a round
+gradient):
 
 ```rust
 // Ring: a track circle and an Arc shape (value1 = start degrees, value2 = sweep degrees).
