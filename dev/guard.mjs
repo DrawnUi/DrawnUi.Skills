@@ -6,7 +6,7 @@ export const INTERNAL_MARKERS = [
   /wrangler/i, /CLOUDFLARE_/i, /npm_[A-Za-z0-9]{20,}/, /ghp_[A-Za-z0-9]{20,}/, /oy2[a-z0-9]{40,}/, /_authToken/i,
   /nuget push/i, /npm publish/i, /cargo publish/i, /gh run watch/i,
   /\bNick\b/, /drawnui-smart/i, /create-nugets/i, /docs-drawnui/i,
-  /drawnui-cross/i, /drawnui-hello-app/i, /drawnui(-[a-z0-9]+)*-dev\b/i, /\bdrawnui-designer\b/i,
+  /drawnui-cross(?!-platform)/i, /drawnui-hello-app/i, /drawnui(-[a-z0-9]+)*-dev\b/i, /\bdrawnui-designer\b/i,
   /DrawnUi\.Rust-history/i, /PROGRESS\.md/, /DEVELOPMENT\.md/,
   /[\w.+-]+@(gmail|outlook|appomobi|drawnui)\.[a-z]+/i,
 ];

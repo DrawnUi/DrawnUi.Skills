@@ -1,5 +1,5 @@
 ---
-name: cross-platform-app-rust
+name: drawnui-cross-platform-app-rust
 description: Create a new cross-platform app in Rust with DrawnUI (the `drawnui` crate, Skia drawing) - one crate for Windows, macOS, Linux, the web (WebAssembly), Android and iOS. Checks prerequisites, starts from the official all-platform template, builds the complete app the user named (every screen of a real app of that kind, tabs and Back, deliberate design, hover and accessibility), runs it on desktop, in the browser and on phones, and renders it headless to a PNG. Use when someone wants a Rust GUI app, a Rust desktop and mobile app, a cross-platform Rust UI, a Rust app that also runs in the browser, or a Rust alternative to Electron, Flutter, Tauri, egui or Slint with a fully custom look.
 license: MIT
 ---
@@ -226,7 +226,7 @@ Symbols such as ✓ ○ → come from the template's symbol fonts: name them on 
 ## 4. Build the whole app (the deliverable)
 
 Now build the complete app the user asked for, in the scope of a real product of that kind
-(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+(`drawnui-cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
 pieces below are the Rust side of it; all of them compile against `drawnui` 1.8.4.
 
 **Shell: tabs, pages, Back.** Keep its handle in `App` (`shell: Handle<SkiaShell>`):
@@ -391,7 +391,7 @@ SkiaLayer::new().width_request(96.0).height_request(96.0).children((
 ))
 ```
 
-**Motion.** Every key action moves (`cross-platform-app` step 3, item 6). Built-in animators
+**Motion.** Every key action moves (`drawnui-cross-platform-app` step 3, item 6). Built-in animators
 on `Cx`: `scale_to`, `translate_to`, `rotate_to`, `fade_to` (id, target, ms, easing), `animate`
 (id, ms, easing, `|v, cx|` with eased 0..1), `action_on_tick` (every frame until stopped),
 `pause_animation` / `resume_animation`, `on_finished`, `after`. Easings: `easing::cubic_out`,
@@ -536,7 +536,7 @@ fill and the bar draws nothing.
 
 **Reminders** (and any notification at a set time) fire for real on desktop and in the browser
 while the app runs; phones have no local notification hook in the engine yet, so there the
-reminder UI is hidden (`cross-platform-app`: no control that does nothing). Desktop uses
+reminder UI is hidden (`drawnui-cross-platform-app`: no control that does nothing). Desktop uses
 `notify-rust` (Windows toast, macOS, Linux D-Bus; no known advisories), the browser its
 Notification API after the user allows it. `Cargo.toml`:
 

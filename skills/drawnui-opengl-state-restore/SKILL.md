@@ -1,5 +1,5 @@
 ---
-name: opengl-skia-state-restore
+name: drawnui-opengl-state-restore
 description: Use when mixing raw OpenGL rendering with Skia or DrawnUI on the same framebuffer/context. Covers GL state pollution after Skia compositing (viewport, stencil, depth mask), the 4-line restore pattern, GRContext.ResetContext() contract, CanvasHost and DrawnUiWindow.RenderScene() patterns, and AcceleratedRetained mode for transparent overlays over 3D scenes.
 version: 1.0.0
 tags: [opengl, skia, drawnui, opentk, opengl-state, mixed-rendering, 3d-overlay]

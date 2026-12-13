@@ -1,5 +1,5 @@
 ---
-name: cross-platform-app
+name: drawnui-cross-platform-app
 description: Build a new cross-platform app from one codebase - desktop (Windows, macOS, Linux), mobile (Android, iOS) and web - with a custom, animated UI that looks the same on every platform, drawn with Skia by DrawnUI. Picks the language (Rust, C# / .NET, or React / TypeScript for the web) from the project or the request, Rust when nothing says otherwise, hands off to the setup skill for that language, then builds the complete app the user named, every screen a real app of that kind has, with navigation, a deliberate design and a screen-by-screen done check. Use when someone asks for a cross-platform app, a desktop and mobile app, one codebase for all platforms, an app for Windows, Mac, Linux, Android, iOS and the browser, a custom-designed or animated UI, or a pixel-identical app on every OS.
 license: MIT
 ---
@@ -20,9 +20,9 @@ Detect first, in the folder the user works in:
 
 | Found | Language | Next skill |
 |---|---|---|
-| `Cargo.toml` | Rust | `cross-platform-app-rust` |
-| `*.csproj`, `*.sln`, `*.slnx` | C# / .NET | `cross-platform-app-dotnet` |
-| `package.json` with `react` | React / TypeScript | `cross-platform-app-react` |
+| `Cargo.toml` | Rust | `drawnui-cross-platform-app-rust` |
+| `*.csproj`, `*.sln`, `*.slnx` | C# / .NET | `drawnui-cross-platform-app-dotnet` |
+| `package.json` with `react` | React / TypeScript | `drawnui-cross-platform-app-react` |
 | empty folder, nothing above | from the request, see below | |
 
 Then go on without asking, also in an empty folder: the user asked for an app, so build it.

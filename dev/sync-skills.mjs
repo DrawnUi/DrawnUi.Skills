@@ -47,7 +47,7 @@ export const COPIED = [
   ["drawnui-game", NET("drawnui-game")],
   ["drawnui-shaders", NET("drawnui-shaders")],
   ["drawnui-pdf", NET("drawnui-pdf")],
-  ["skmech", NET("skmech")],
+  ["drawnui-skmesh", NET("drawnui-skmesh")],
 ];
 
 const write = process.argv.includes("--write");

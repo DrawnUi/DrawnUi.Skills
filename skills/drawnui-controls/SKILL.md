@@ -1,5 +1,5 @@
 ---
-name: drawn-controls
+name: drawnui-controls
 description: Add custom drawn controls to an existing app without rewriting it - a DrawnUI canvas (Skia drawing) placed in the app's own layout, holding animated cards, gauges, charts, game-like buttons or any control painted pixel by pixel, with hover, gestures and accessibility. Detects the host (React web app, .NET MAUI, WPF, Blazor WebAssembly, Rust) and follows the matching part. Use when someone wants a custom control, a canvas inside their app, a drawn or animated widget, a Skia-painted component, a control that looks the same on every platform, or a custom UI element in React, MAUI, WPF, Blazor or Rust.
 license: MIT
 ---
@@ -33,7 +33,7 @@ Look at the project the user works in:
 
 Several match (a MAUI app with a web front end): ask which part of the app gets the control.
 Nothing matches: the app is built with something DrawnUI does not host yet; say so, and offer a
-new app with the `cross-platform-app` skill instead.
+new app with the `drawnui-cross-platform-app` skill instead.
 
 ## 2. Follow host part
 

@@ -1,5 +1,5 @@
 ---
-name: publish-drawnui-blazor-github-pages
+name: drawnui-blazor-github-pages
 description: "Use when setting up or fixing GitHub Pages publishing for DrawnUI Blazor WebAssembly apps. Covers manual artifact-based Pages workflows, branch-selectable workflow_dispatch, global.json SDK pinning, GitHub Pages base-path handling, DrawnUI loader startup sequencing, and asset/runtime fixes for repo-subpath hosting."
 triggers:
   - drawnui blazor github pages

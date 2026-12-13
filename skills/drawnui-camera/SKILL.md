@@ -1,5 +1,5 @@
 ---
-name: skiacamera
+name: drawnui-camera
 description: "Use when working with DrawnUi.Maui.Camera (SkiaCamera): setup, orientation, permissions, lifecycle, photo capture, video recording, real-time processing, overlays, audio, GPS metadata, and ML frame hooks."
 version: 1.1.0
 tags: [drawnui, camera, maui, skia, dotnet]

@@ -11,7 +11,7 @@ UI, not a widget inside another toolkit's window. So:
 - **A web page**: a DrawnUI app built for the browser draws into a `<canvas>` element of any page
   (`DrawnUi.start({ canvas, create })`, see the `drawnui-rust` skill, "Web page" and "Several
   DrawnUI previews on one web page").
-- **No app yet**: start one with `cross-platform-app-rust`.
+- **No app yet**: start one with `drawnui-cross-platform-app-rust`.
 
 ## 1. Painted control
 
@@ -127,5 +127,5 @@ cargo build --release
 ```
 
 Check without a window: render the screen with `drawnui::testing::Headless` (see
-`cross-platform-app-rust`, "See screen without window"), then `host.tap(x, y)` on the
+`drawnui-cross-platform-app-rust`, "See screen without window"), then `host.tap(x, y)` on the
 button, `host.settle()`, and save the PNG again: the ring and the percentage move on.

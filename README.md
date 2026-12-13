@@ -38,11 +38,11 @@ New to DrawnUI? Ask for what you want to build; these skills pick the language a
 
 | Skill | You get |
 |---|---|
-| `cross-platform-app` | new app for desktop, mobile and web from one codebase, language picked for you |
-| `cross-platform-app-rust` | Rust app for Windows, macOS, Linux, Android, iOS and web |
-| `cross-platform-app-dotnet` | C# app on .NET MAUI, WPF, OpenTK, Blazor or pure WebAssembly |
-| `cross-platform-app-react` | React web app drawn on a Skia canvas |
-| `drawn-controls` | custom drawn controls (gauges, charts, animated cards, game boards) inside an existing app |
+| `drawnui-cross-platform-app` | new app for desktop, mobile and web from one codebase, language picked for you |
+| `drawnui-cross-platform-app-rust` | Rust app for Windows, macOS, Linux, Android, iOS and web |
+| `drawnui-cross-platform-app-dotnet` | C# app on .NET MAUI, WPF, OpenTK, Blazor or pure WebAssembly |
+| `drawnui-cross-platform-app-react` | React web app drawn on a Skia canvas |
+| `drawnui-controls` | custom drawn controls (gauges, charts, animated cards, game boards) inside an existing app |
 
 Each goes from zero to a running app: checks prerequisites, starts from the official template,
 builds a first screen with hover effects and screen-reader names, ships an app icon.
@@ -76,7 +76,7 @@ builds a first screen with hover effects and screen-reader names, ships an app i
 | `drawnui-3d` | 3D models and scenes inside a DrawnUI screen |
 | `drawnui-shaders` | SkSL shaders, GLSL and Shadertoy ports |
 | `drawnui-game` | games on DrawnUI for .NET |
-| `skiacamera` | camera apps: preview, photos, video, live effects |
+| `drawnui-camera` | camera apps: preview, photos, video, live effects |
 | `drawnui-rust-menu` | desktop menu bar and hamburger drawer in Rust apps |
 | `drawnui-localization-rust` | languages and live language switch in Rust apps |
 | `drawnui-pdf` | DrawnUI layouts to PDF or images |
@@ -86,9 +86,9 @@ builds a first screen with hover effects and screen-reader names, ships an app i
 | Skill | For |
 |---|---|
 | `drawnui-net-harness` | headless tests of DrawnUI controls in .NET |
-| `publish-drawnui-blazor-github-pages` | Blazor WebAssembly app live on GitHub Pages |
-| `opengl-skia-state-restore` | raw OpenGL and DrawnUI sharing one GL context |
-| `skmech` | SkiaSharp SKMesh custom meshes |
+| `drawnui-blazor-github-pages` | Blazor WebAssembly app live on GitHub Pages |
+| `drawnui-opengl-state-restore` | raw OpenGL and DrawnUI sharing one GL context |
+| `drawnui-skmesh` | SkiaSharp SKMesh custom meshes |
 
 ## Other ways to install
 
@@ -102,7 +102,7 @@ claude plugin install drawnui@drawnui
 One skill with skills.sh:
 
 ```
-npx skills add DrawnUi/DrawnUi.Skills --skill cross-platform-app
+npx skills add DrawnUi/DrawnUi.Skills --skill drawnui-cross-platform-app
 ```
 
 ## Same app, every platform

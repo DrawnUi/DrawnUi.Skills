@@ -1,5 +1,5 @@
 ---
-name: cross-platform-app-dotnet
+name: drawnui-cross-platform-app-dotnet
 description: Create a new cross-platform app in C# / .NET with DrawnUI for .NET (Skia-drawn controls on SkiaSharp) - .NET MAUI for Android, iOS, macOS and Windows, plus WPF and OpenTK desktop heads (OpenTK adds Linux) and Blazor or pure WebAssembly web heads, all sharing one UI code. Checks the SDK and workloads, starts from the official templates, builds the complete app the user named (every screen of a real app of that kind, navigation, deliberate design, hover and accessibility), builds and runs it per platform. Use when someone wants a .NET MAUI app with a custom or animated UI, a C# cross-platform app, one C# codebase for mobile, desktop and web, a C# app on Linux, or a drawn UI in WPF or Blazor.
 license: MIT
 ---
@@ -187,7 +187,7 @@ Text fields (`SkiaEditor`) come with a light gray field fill. On a dark design s
 ## 5. Build the whole app (the deliverable)
 
 Now build the complete app the user asked for, in the scope of a real product of that kind
-(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+(`drawnui-cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
 .NET side of it (load `drawnui` and `drawnui-fluent` first):
 
 - **Navigation**: `SkiaShell` for routes and Back (`GoToAsync("edit?id=3")`, `PopAsync()`),

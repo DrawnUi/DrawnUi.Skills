@@ -1,5 +1,5 @@
 ---
-name: cross-platform-app-react
+name: drawnui-cross-platform-app-react
 description: Create a new web app with React and DrawnUI (npm `drawnui-react`) - a fully drawn, animated UI on a Skia canvas (CanvasKit WebAssembly) that looks the same in every desktop and phone browser, composed with React components and hooks, built with Vite. Checks Node, starts from the official template, builds the complete app the user named (every screen of a real app of that kind, navigation with Back, deliberate design, hover and accessibility), runs and builds it. Use when someone wants a React canvas app, a web app with a custom or game-like UI, a pixel-identical web UI on every browser, a React app drawn with Skia, or a web UI that shares its design with native DrawnUI apps.
 license: MIT
 ---
@@ -99,7 +99,7 @@ A control that shows no text of its own (a switch, a slider, an icon button) get
 ## 4. Build the whole app (the deliverable)
 
 Now build the complete app the user asked for, in the scope of a real product of that kind
-(`cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
+(`drawnui-cross-platform-app` step 3: scope, design, motion, done check, habit tracker example). The
 React side of it (load `drawnui-react` first):
 
 - **Navigation**: `<SkiaShell Routes={...} Tabs={[...]} Titles={...}>`; inside a page
