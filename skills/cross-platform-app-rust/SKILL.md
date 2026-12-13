@@ -534,6 +534,109 @@ a value shape of height `max * ratio` with `vertical_options(LayoutOptions::End)
 sets the horizontal options: a later `.horizontal_options(LayoutOptions::Start)` replaces the
 fill and the bar draws nothing.
 
+**Reminders** (and any notification at a set time) fire for real on desktop and in the browser
+while the app runs; phones have no local notification hook in the engine yet, so there the
+reminder UI is hidden (`cross-platform-app`: no control that does nothing). Desktop uses
+`notify-rust` (Windows toast, macOS, Linux D-Bus; no known advisories), the browser its
+Notification API after the user allows it. `Cargo.toml`:
+
+```toml
+[target.'cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))'.dependencies]
+notify-rust = "4"
+```
+
+Start the clock once from `resized` (`start_reminders(app, cx)`), add
+`reminders_started: bool` and `fired: BTreeSet<(u32, i64)>` to `App`, call
+`reminders::ask_permission()` from the tap that picks a time or turns reminders on, and show the
+reminder picker, the time on the card and the Settings switch only when `REMINDERS_WORK`
+(`.is_visible(REMINDERS_WORK)`). Use `local_now()` for every date and time: in the browser
+chrono's `Local` is UTC.
+
+```rust
+/// Reminders fire where the app can show a notification at that time: desktop OS notifications
+/// and the browser's Notification API, while the app runs. Phones: the engine has no local
+/// notification hook yet, so the reminder UI is hidden there.
+const REMINDERS_WORK: bool = cfg!(any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "emscripten"));
+
+mod reminders {
+    /// Shows one notification now.
+    pub fn show(title: &str, body: &str) {
+        #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+        if let Err(e) = notify_rust::Notification::new().summary(title).body(body).show() {
+            eprintln!("reminder not shown: {e}");
+        }
+        #[cfg(target_os = "emscripten")]
+        js(&format!(
+            "if (window.Notification && Notification.permission === 'granted') new Notification({}, {{ body: {} }});",
+            serde_json::to_string(title).unwrap_or_default(),
+            serde_json::to_string(body).unwrap_or_default()
+        ));
+        #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "emscripten")))]
+        let _ = (title, body);
+    }
+
+    /// Browser: asks once for permission. Call it from a tap: browsers ignore it otherwise.
+    pub fn ask_permission() {
+        #[cfg(target_os = "emscripten")]
+        js("if (window.Notification && Notification.permission === 'default') Notification.requestPermission();");
+    }
+
+    #[cfg(target_os = "emscripten")]
+    fn js(code: &str) {
+        unsafe extern "C" {
+            fn emscripten_run_script(script: *const std::ffi::c_char);
+        }
+        if let Ok(code) = std::ffi::CString::new(code) {
+            unsafe { emscripten_run_script(code.as_ptr()) }
+        }
+    }
+}
+
+/// Checks the reminders once a minute, on the minute: a habit due today, not done yet, whose time
+/// is now, gets one notification. Not in tests (the timer never ends).
+fn start_reminders(app: &mut App, cx: &mut Cx<'_>) {
+    if !REMINDERS_WORK || app.reminders_started || cfg!(test) {
+        return;
+    }
+    app.reminders_started = true;
+    reminder_tick(app, cx);
+}
+
+fn reminder_tick(app: &mut App, cx: &mut Cx<'_>) {
+    use chrono::Timelike;
+    let now = local_now();
+    let minute = (now.hour() * 60 + now.minute()) as u16;
+    let t = today();
+    if app.saved.reminders {
+        for h in &app.saved.habits {
+            if h.reminder == Some(minute) && h.due(t) && !app.is_done(h.id, t) && app.fired.insert((h.id, t)) {
+                reminders::show(&h.name, "Time for this one: keep the ember lit.");
+            }
+        }
+    }
+    let wait = 60_200 - (now.second() * 1000 + now.and_utc().timestamp_subsec_millis().min(999)) as u64;
+    cx.after(app.root, wait as f32, |app: &mut App, cx: &mut Cx<'_>| reminder_tick(app, cx));
+}
+
+/// Wall-clock time in the user's time zone. In the browser chrono's `Local` is UTC, so the
+/// offset comes from the page (`Date.getTimezoneOffset`, minutes behind UTC).
+fn local_now() -> chrono::NaiveDateTime {
+    #[cfg(target_os = "emscripten")]
+    {
+        unsafe extern "C" {
+            fn emscripten_run_script_int(script: *const std::ffi::c_char) -> i32;
+        }
+        let behind = unsafe { emscripten_run_script_int(c"new Date().getTimezoneOffset()".as_ptr()) };
+        chrono::Utc::now().naive_utc() - chrono::Duration::minutes(behind as i64)
+    }
+    #[cfg(not(target_os = "emscripten"))]
+    chrono::Local::now().naive_local()
+}
+```
+
+On Windows an app without an installer shortcut shows its notifications under "Windows
+PowerShell" (notify-rust's default app id); an installed app sets its own with `.app_id(..)`.
+
 **Backup** works the same on every platform through the clipboard: Copy backup =
 `cx.set_clipboard(serde_json::to_string(&app.saved)?)`; Restore = a sheet with a `SkiaEditor` the
 user pastes into, parsed with `serde_json::from_str::<Saved>`, then a rebuild.
