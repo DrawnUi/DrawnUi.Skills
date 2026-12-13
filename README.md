@@ -4,6 +4,19 @@
   <img src="assets/hero-habit-tracker.webp" width="100%" alt="Prompt 'build me a habit tracker for desktop, phone and web' and the resulting Rust app: progress ring, week strip, habit cards with streaks, a hovered card and a New habit button, shown in a desktop window, a browser and on an Android phone">
 </p>
 
+## What is DrawnUI
+
+With [DrawnUI](https://drawnui.net) you write one app and it runs on Windows, macOS, Linux, Android, iOS and in the browser, looking and moving the same everywhere. Every control is drawn with Skia, the engine behind Chrome and Flutter, so there are no native widgets to differ between platforms: your design is what ships.
+
+- **Rust, C# / .NET or React**: same controls, layouts, gestures and caching in each
+- **Custom and animated by nature**: cards, gauges, charts, game-like buttons, shaders, 3D models
+- **Fast**: finished parts of the screen are cached and drawn again instead of repainted
+- **Accessible**: screen readers, keyboard navigation and focus on every platform
+- **Fits into existing apps**: drop a drawn canvas into a React, .NET MAUI, WPF, Blazor or Rust app
+
+These skills teach your AI agent to build with it, from an empty folder to a finished app.
+Docs, demos and guides: **[drawnui.net](https://drawnui.net)**
+
 ## Quick start
 
 1. You need an AI coding agent (Claude Code, Codex, Cursor) and Node.js.
@@ -11,13 +24,6 @@
 3. In an empty folder, ask your agent: "build me a habit tracker for desktop, phone and web"
 
 It checks your machine, builds the app in Rust (or C# or React, if you ask for it) and runs it on desktop, in the browser and on your phone.
-
-```
-npx skills add DrawnUi/DrawnUi.Skills
-```
-
-Agent skills that build cross-platform apps and custom drawn controls with DrawnUI: one codebase,
-same drawn UI on desktop, mobile and web, in Rust, C# / .NET or React.
 
 [![skills.sh](https://skills.sh/b/DrawnUi/DrawnUi.Skills)](https://skills.sh/DrawnUi/DrawnUi.Skills)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
