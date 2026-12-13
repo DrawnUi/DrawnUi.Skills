@@ -175,6 +175,10 @@ changes and updates only that control. `on_tapped` gets the state mutably. A con
 no text of its own (a switch, a slider, an icon button) gets `.accessibility_label("Dark mode")`
 that says what it controls, never its role.
 
+Symbols such as ✓ ○ → come from the template's symbol fonts: name them on the control,
+`.font_family_fallback("FontSymbols,FontSymbols2")`, and register them in the headless test as
+`src/lib.rs` does (`.font_fallback(...)` with the same paths).
+
 ## 4. Run
 
 Desktop (the window opens with the app icon on the title bar and taskbar):
@@ -290,6 +294,10 @@ pub static ANDROID_DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::Onc
 fn file() -> Option<std::path::PathBuf> {
     #[allow(unused_imports)]
     use std::{env::var_os, path::PathBuf};
+    // Tests save under target/test-data, never into the user's real data.
+    if cfg!(test) {
+        return Some(PathBuf::from("target/test-data").join(format!("{NAME}.json")));
+    }
     #[cfg(target_os = "android")]
     let dir = ANDROID_DIR.get().cloned();
     #[cfg(target_os = "windows")]
@@ -388,8 +396,8 @@ SkiaButton::new("Add").on_tapped(|_me, app: &mut App, _cx| {
 })
 ```
 
-Tests that save should point the store at a test folder (for example `target/test-data`) under
-`cfg(test)`, so they never touch the user's real data.
+Under `cfg(test)` the store reads and writes `target/test-data/<NAME>.json`, so tests never touch
+the user's real data; delete that file at the start of a test that needs a first start.
 
 ## Next
 
