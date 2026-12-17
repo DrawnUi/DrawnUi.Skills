@@ -1018,7 +1018,9 @@ let tone = Sample::from_frames(frames, Layout::Mono, 44100); // sound made in co
 audio.play(&tone, Note { volume: 0.8, ..Note::default() });
 ```
 
-- Browser: sound starts after the user's first tap, click or key; `Audio::open` works before it.
+- Open `Audio` once when the app starts, before the first tap, and keep it: the browser unlocks sound
+  on a tap, click or key only for an output that already exists (iOS Safari keeps an output opened
+  later silent). Never open it lazily on the first sound.
 - Phones: pause with the app (`on_visibility_changed` + `audio.set_paused(!visible)`).
 - Linux builds need `libasound2-dev`.
 - More (channels, loops, streams, generators): the `drawnui-rust` skill, "Sound".
