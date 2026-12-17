@@ -197,8 +197,7 @@ toast of your own after the share sheet: the sheet is the acknowledgement.
 A drawn app's text lives in the canvas, so crawlers see an empty page. SEO Pre-render writes each
 screen's text as plain HTML that the browser shows behind the canvas until the app is up. DrawnUI
 for .NET (Blazor, pure WebAssembly) has the same feature with the same output and rules
-(`PageMeta`, `ShellPrerender`). Use drawnui 1.8.7 or newer (1.8.7 keeps the site's own home title).
-Parts marked "next drawnui release" come with the next crate version.
+(`PageMeta`, `ShellPrerender`). Use drawnui 1.8.8 or newer.
 
 - The app needs browser history on (the default; `history: false` pages get no clean addresses).
 - Run the app's DESKTOP build once after the web build, from the app's folder (assets load from
@@ -209,7 +208,7 @@ Parts marked "next drawnui release" come with the next crate version.
 - Windows: a DrawnUI desktop app is a GUI program, so PowerShell's `& app.exe` returns at once while
   it still writes the pages. In a build script wait for it: `Start-Process app.exe -Wait -NoNewWindow`,
   and check its exit code: a page it cannot write correctly stops the run with exit code 1 and a
-  message naming the route (next drawnui release).
+  message naming the route.
 - Output: `index.html` and `<address>/index.html` per route with the screen's whole text (headings,
   paragraphs, buttons; also parts below the fold), its own `<title>`, description and links to every
   page; with a site URL also canonical links and a sitemap. One line per page is printed (route,
@@ -231,17 +230,17 @@ Parts marked "next drawnui release" come with the next crate version.
   Route `""` is the home page. Each part is optional: the address defaults to one made from the nav
   bar title ("Tooltips & Menus": `tooltips-menus/`), the title to the nav bar title (both followed by
   the app's title), the description to the screen's first text over 40 characters (the home page
-  keeps the site's own), the picture to the page's own `og:image`, its alt text (`image_alt`, next drawnui release) to the title.
+  keeps the site's own), the picture to the page's own `og:image`, its alt text (`image_alt`) to the title.
   Addresses use a-z and 0-9 only: a title such as "東京" gives none, so set an ASCII address. Two
   routes with the same address, or an address whose folder already holds a page of the site's own,
-  stop the run (next drawnui release). `.export(false)` (next drawnui release) leaves a route out (routes that need an argument, private screens).
+  stop the run. `.export(false)` leaves a route out (routes that need an argument, private screens).
   A route given meta twice uses the last one.
 - Each page gets `og:title`, `og:description`, `og:url`, `og:image`, `og:image:alt` and the
   `twitter:` ones, replacing the site's copies, so a shared link to a screen shows that screen's card.
 - A visitor from a search result lands on that screen at its clean address (`/app/rust-pong-game/`):
   the page loads the same wasm, the app starts on its route and the static copy is removed at the
   first live accessibility snapshot. Moving between screens keeps clean addresses for screens with a
-  page (next drawnui release; before it the address becomes `#/route`); old `#/route` links still open.
+  page; old `#/route` links still open.
 - **Crawlers must skip the wasm.** Rendering megabytes of wasm can make Google's renderer give up.
   When the folder has no `robots.txt` of the site's own, the pre-render writes one with
   `Disallow: /*.wasm` (the site's path when it lives under one) and its sitemap lines. A site's own
