@@ -356,11 +356,14 @@ await session.send('Emulation.setCPUThrottlingRate', { rate: 2 });
 
 An app on `SkiaShell` gets a static page per screen from a console twin, as on Blazor (`drawnui-blazor` skill, "SEO
 Pre-render"). The DrawnUi.Web host part is one call after the first frame:
-`canvas.WasDrawn += ... BrowserHost.FollowRoutes(shell)` (the shell the content built, e.g. kept in a static). It opens
+`canvas.WasDrawn += ... BrowserHost.FollowRoutes(shell, "Site name")` (the shell the content built, e.g. kept in a
+static; the title is the same one the console twin passes to `ShellPrerender.RunIfRequested`). It opens
 the page's route, writes clean addresses for pre-rendered screens and `#/route` for others, Back closes a popup
-first. drawnui-web.js removes `#dui-static` with the first accessibility snapshot that has nodes: an app without
+first, and the tab shows each screen's title (`SkiaShell.PageTitle`). drawnui-web.js removes `#dui-static` with the first accessibility snapshot that has nodes: an app without
 accessibility nodes keeps the static copy behind its canvas. Reference: `src/Wasm/Samples/HelloWeb` + `HelloWeb.Prerender`.
+A site in a folder publishes with `<base href="/app/">` (trailing slash, same origin as `DRAWNUI_SITE_URL`); robots,
+sitemaps and the rest of the contract: `drawnui-blazor` skill, "SEO Pre-render". Check a published site with SiteCheck.
 
-## SEO: crawlers must not download the WASM payload
+## SEO for an app without SEO Pre-render (older apps)
 
-For any public DrawnUi.Web/WASM site: static `<h1>`+prose SEO footer outside the app mount (below fold via `#app{min-height:100vh}`, never display:none), robots.txt `Disallow` on the runtime/payload dirs (with favicon Allow exceptions), favicon >=48x48 for Google. Full recipe: see `drawnui-blazor` skill "SEO for Blazor WASM sites".
+For a public DrawnUi.Web/WASM site that does not use SEO Pre-render: static `<h1>`+prose SEO footer outside the app mount (below fold via `#app{min-height:100vh}`, never display:none), robots.txt `Disallow` on the runtime/payload dirs (with favicon Allow exceptions), favicon >=48x48 for Google. Full recipe: see `drawnui-blazor` skill "SEO for Blazor WASM sites".

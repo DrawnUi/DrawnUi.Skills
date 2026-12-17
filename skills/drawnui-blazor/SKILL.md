@@ -206,9 +206,19 @@ Use it instead of the hand-written footer below when the app has screens.
   HelloBlazor `MainPage.razor.cs` + `wwwroot/pages.js`.
 - NavigationManager.Uri still names the old address right after a NavigateTo: when writing two history entries in a
   row (catalog under a deep link), do not skip the second because Uri "already" matches.
+- Tab title: on every `RouteChanged` set `document.title` to `shell.PageTitle(route, "Site name")` (the title that
+  route's static page has; null for a home without its own PageMeta title = keep the site's home title). HelloBlazor:
+  `helloTitle` in `pages.js`, called from `OnRouteChanged`.
+- A site in a folder (`https://site/app/`) publishes with `<base href="/app/">`: trailing slash, same origin as
+  `DRAWNUI_SITE_URL`. A base that names another folder or origin stops the run with that fix in the message.
+- The run writes `robots.txt` (every sitemap listed, `Disallow: <folder>*.wasm`) and the sitemaps; files it did not
+  make are never overwritten. Check the result with SiteCheck: it reports duplicate head tags, pages without text,
+  pages with the same text, links leaving the site's folder, and sitemap gaps.
+
+### Older apps without SEO Pre-render (static footer)
 
 
-Google indexes a Blazor WASM page badly (or "Oops" fails in GSC Request Indexing) because its renderer stalls downloading the multi-MB runtime. VERIFIED 2026-08-14: robots-blocking the payload immediately fixed failing Request Indexing on both fiddle.drawnui.net and a blog post iframing a WASM sample. Fix — the page's indexable content must be STATIC HTML, and robots must never fetch the payload:
+For an app that does not use SEO Pre-render: google indexes a Blazor WASM page badly (or "Oops" fails in GSC Request Indexing) because its renderer stalls downloading the multi-MB runtime. VERIFIED 2026-08-14: robots-blocking the payload immediately fixed failing Request Indexing on both fiddle.drawnui.net and a blog post iframing a WASM sample. Fix — the page's indexable content must be STATIC HTML, and robots must never fetch the payload:
 
 1. **Static SEO content in index.html**: real `<h1>` + prose + links in a `<footer>` OUTSIDE `#app` (Blazor never replaces it), always `display:block`, kept below the fold via `#app { min-height:100vh }` — NEVER `display:none` (discounted, and Googlebot may snapshot before boot finishes). Plus keyworded `<title>`, meta description, canonical, JSON-LD WebApplication.
 2. **robots.txt blocks payload**: `Disallow: /_framework/`, `/_content/`, `decode.js`; explicitly `Allow:` favicon paths under `_content` (longest-match wins). Bots then see splash + SEO footer instantly — deterministic, no crawl budget burn. The old "never block CSS/JS" guidance targets pages whose CONTENT needs JS; here content is deliberately static.
