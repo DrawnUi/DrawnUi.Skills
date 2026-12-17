@@ -7,7 +7,7 @@ tags: [opengl, skia, drawnui, opentk, opengl-state, mixed-rendering, 3d-overlay]
 
 # OpenGL + Skia/DrawnUI Mixed Rendering — GL State Restore
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10) on the OpenTK head, and any SkiaSharp app sharing a GL context.
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10) on the OpenTK head, and any SkiaSharp app sharing a GL context.
 
 ## Problem
 

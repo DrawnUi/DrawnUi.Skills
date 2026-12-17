@@ -6,7 +6,7 @@ license: MIT
 
 # Cross-platform app in C# / .NET
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 DrawnUI for .NET draws the UI with SkiaSharp inside one `Canvas`. The same C# control tree runs in
 every head: .NET MAUI, WPF, OpenTK, Blazor WebAssembly and pure WebAssembly. Each official template

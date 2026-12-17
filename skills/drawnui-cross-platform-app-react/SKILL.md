@@ -6,7 +6,7 @@ license: MIT
 
 # Web app with React and DrawnUI
 
-Works with: DrawnUi.React 1.4.2 (npm `drawnui-react`).
+Works with: DrawnUi.React 1.5.0 (npm `drawnui-react`).
 
 `drawnui-react` is the DrawnUI engine in TypeScript on CanvasKit (Skia compiled to WebAssembly),
 composed with React. Controls are React tags with the same names and properties as DrawnUI for

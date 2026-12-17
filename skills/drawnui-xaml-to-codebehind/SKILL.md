@@ -7,7 +7,7 @@ tags: [drawnui, xaml, csharp, maui]
 
 # DrawnUI XAML → Code-Behind Porting Skill
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 ## C# Code-Behind Patterns
 

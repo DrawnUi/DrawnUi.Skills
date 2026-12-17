@@ -7,7 +7,7 @@ tags: [drawnui, web, webassembly, wasm, shared-project, scaffolding]
 
 # DrawnUi.Web App Scaffolding
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 Create or extend a **pure-WebAssembly DrawnUI app** (`DrawnUi.Web` package — NO Blazor, NO Razor, only `[JSImport]`/`[JSExport]`). Built on the `DRAWNUI_NET` base (SharedNet + Net shims), same base as OpenTK.
 
@@ -59,7 +59,7 @@ Put in shared: scenes, controls, game logic, view models, the `Canvas`/scene fac
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="DrawnUi.Web" Version="1.11.0.6" />
+    <PackageReference Include="DrawnUi.Web" Version="1.11.0.8" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.7" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.7" PrivateAssets="all" />
     <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.148.0" />
@@ -352,7 +352,7 @@ await session.send('Emulation.setCPUThrottlingRate', { rate: 2 });
 - Release publish drops `#if DEBUG` dev screens; temporary csproj `<DefineConstants>$(DefineConstants);DEBUG;</DefineConstants>` re-enables (REMOVE after).
 - Cleanup before finishing: all probes out (grep `ProbeLog|_probe`), temp defines out, everything rebuilds clean.
 
-## SEO Pre-render (net11, next release)
+## SEO Pre-render (DrawnUI for .NET 1.11.0.8)
 
 An app on `SkiaShell` gets a static page per screen from a console twin, as on Blazor (`drawnui-blazor` skill, "SEO
 Pre-render"). The DrawnUi.Web host part is one call after the first frame:

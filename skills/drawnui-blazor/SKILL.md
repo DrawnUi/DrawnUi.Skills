@@ -7,7 +7,7 @@ tags: [drawnui, blazor, webassembly, dotnet]
 
 # DrawnUI Blazor
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 DrawnUI's Blazor head (NuGet `DrawnUi.Blazor.Wasm` / `DrawnUi.Blazor.Server`): a `Canvas` Razor component drawing on WebGL or raster. For pure-WASM without Blazor see the `drawnui-web-app` skill; framework rules in `drawnui`, C# composition in `drawnui-fluent`.
 
@@ -185,7 +185,7 @@ Runtime fixes Pages hosting needs:
 
 Validate the deployed app, not the workflow logs: subpath opens, no `_framework` 404s, DrawnUI loader leaves splash, console clean.
 
-## SEO Pre-render (DrawnUi.Net net11, next release): a static page per screen
+## SEO Pre-render (DrawnUI for .NET 1.11.0.8): a static page per screen
 
 An app on `SkiaShell` gets one plain-HTML page per exported route, written from its accessibility tree: title,
 description, canonical, link preview tags, links to every page, sitemap.xml, robots.txt (`Disallow: <folder>*.wasm`).

@@ -6,7 +6,7 @@ license: MIT
 
 # Cross-platform app
 
-Works with: DrawnUI for Rust 1.8.4 (crate `drawnui`), DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10), DrawnUi.React 1.4.2 (npm `drawnui-react`).
+Works with: DrawnUI for Rust 1.8.8 (crate `drawnui`), DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10), DrawnUi.React 1.5.0 (npm `drawnui-react`).
 
 DrawnUI draws every control itself with Skia, the 2D engine inside Chrome and Android: layouts,
 text, images, gestures, animations, shaders, accessibility. One UI tree gives the same pixels on

@@ -7,7 +7,7 @@ tags: [drawnui, game, maui, skia, dotnet]
 
 # DrawnUI Game Development Skill
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 Use this skill when creating or modifying games built on `DrawnUi.Gaming.DrawnGame` for MAUI and/or Blazor WASM targets (the same base class ships for pure WebAssembly, OpenTK and WPF).
 
@@ -76,7 +76,7 @@ MyGame/
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.80" />
-    <PackageReference Include="DrawnUi.Maui.Game" Version="1.11.0.6" />
+    <PackageReference Include="DrawnUi.Maui.Game" Version="1.11.0.8" />
   </ItemGroup>
 </Project>
 ```
@@ -115,7 +115,7 @@ MyGame/
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.7" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.7" PrivateAssets="all" />
-    <PackageReference Include="DrawnUi.Blazor.Game" Version="1.11.0.6" />
+    <PackageReference Include="DrawnUi.Blazor.Game" Version="1.11.0.8" />
   </ItemGroup>
 
   <ItemGroup>
@@ -222,7 +222,7 @@ src/
 <!-- In MyGame.Mobile.csproj -->
 <Import Project="../Shared/MyGame.Shared.projitems" Label="Shared" />
 <ItemGroup>
-  <PackageReference Include="DrawnUi.Maui.Game" Version="1.11.0.6" />
+  <PackageReference Include="DrawnUi.Maui.Game" Version="1.11.0.8" />
 </ItemGroup>
 ```
 
@@ -233,7 +233,7 @@ src/
 <!-- ... -->
 <Import Project="../../Shared/MyGame.Shared.projitems" Label="Shared" />
 <ItemGroup>
-  <PackageReference Include="DrawnUi.Blazor.Game" Version="1.11.0.6" />
+  <PackageReference Include="DrawnUi.Blazor.Game" Version="1.11.0.8" />
 </ItemGroup>
 ```
 

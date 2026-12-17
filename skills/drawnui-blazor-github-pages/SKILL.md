@@ -19,7 +19,7 @@ tags: [drawnui, blazor, github-pages, cicd]
 
 # Publish DrawnUI Blazor WASM Apps To GitHub Pages
 
-Works with: DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 Use this skill when a DrawnUI-based Blazor WebAssembly app must be published to GitHub Pages and work correctly under a repository subpath such as `/RepoName/`.
 

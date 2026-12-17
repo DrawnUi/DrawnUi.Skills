@@ -7,7 +7,7 @@ tags: [drawnui, camera, maui, skia, dotnet]
 
 # SkiaCamera - DrawnUi.Maui.Camera
 
-Works with: DrawnUi.Maui.Camera on DrawnUI for .NET 1.11.0.6 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
+Works with: DrawnUi.Maui.Camera on DrawnUI for .NET 1.11.0.8 (.NET 11) and 1.10.9.14 (.NET 9 and 10).
 
 Cross-platform .NET MAUI camera control rendered with SkiaSharp. Supports photo, video, audio-only recording, real-time frame processing, SKSL shaders, GPS/EXIF injection, and raw ML frame access.
 
