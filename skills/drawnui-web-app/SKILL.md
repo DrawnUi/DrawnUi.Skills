@@ -352,6 +352,15 @@ await session.send('Emulation.setCPUThrottlingRate', { rate: 2 });
 - Release publish drops `#if DEBUG` dev screens; temporary csproj `<DefineConstants>$(DefineConstants);DEBUG;</DefineConstants>` re-enables (REMOVE after).
 - Cleanup before finishing: all probes out (grep `ProbeLog|_probe`), temp defines out, everything rebuilds clean.
 
+## SEO Pre-render (net11, next release)
+
+An app on `SkiaShell` gets a static page per screen from a console twin, as on Blazor (`drawnui-blazor` skill, "SEO
+Pre-render"). The DrawnUi.Web host part is one call after the first frame:
+`canvas.WasDrawn += ... BrowserHost.FollowRoutes(shell)` (the shell the content built, e.g. kept in a static). It opens
+the page's route, writes clean addresses for pre-rendered screens and `#/route` for others, Back closes a popup
+first. drawnui-web.js removes `#dui-static` with the first accessibility snapshot that has nodes: an app without
+accessibility nodes keeps the static copy behind its canvas. Reference: `src/Wasm/Samples/HelloWeb` + `HelloWeb.Prerender`.
+
 ## SEO: crawlers must not download the WASM payload
 
 For any public DrawnUi.Web/WASM site: static `<h1>`+prose SEO footer outside the app mount (below fold via `#app{min-height:100vh}`, never display:none), robots.txt `Disallow` on the runtime/payload dirs (with favicon Allow exceptions), favicon >=48x48 for Google. Full recipe: see `drawnui-blazor` skill "SEO for Blazor WASM sites".
