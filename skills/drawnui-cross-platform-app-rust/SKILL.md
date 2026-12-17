@@ -999,6 +999,30 @@ Under `cfg(test)` the store reads and writes `target/test-data/<NAME>-<test name
 never touch the user's real data, and tests running in parallel never share a file. Delete
 `store::file()` at the start of a test that needs a first start.
 
+## 9. Sound
+
+Every sound (effects, voices, music, sound made in code) plays through the `drawnui-audio` crate:
+one code path for Windows, macOS, Linux, iOS, Android and the browser. Write no per-platform players.
+
+```toml
+drawnui-audio = "0.1"
+```
+
+```rust
+use drawnui_audio::{Audio, Layout, Note, Sample};
+
+let audio = Audio::open()?;                                 // keep it in the app state
+let click = Sample::decode(include_bytes!("../assets/click.wav"))?;   // WAV, MP3, OGG, FLAC
+audio.play(&click, Note::default());
+let tone = Sample::from_frames(frames, Layout::Mono, 44100); // sound made in code (f32 frames)
+audio.play(&tone, Note { volume: 0.8, ..Note::default() });
+```
+
+- Browser: sound starts after the user's first tap, click or key; `Audio::open` works before it.
+- Phones: pause with the app (`on_visibility_changed` + `audio.set_paused(!visible)`).
+- Linux builds need `libasound2-dev`.
+- More (channels, loops, streams, generators): the `drawnui-rust` skill, "Sound".
+
 ## Next
 
 - `drawnui-rust`: everything per platform (web stack size, Linux, Android, iOS scene lifecycle),
