@@ -127,5 +127,8 @@ On a real iPhone (Safari) and an Android phone (Chrome), plus desktop Chromium, 
   "Crawl failed" in the Rich Results Test); without the wasm it reads the page's HTML text.
 - One HTML page per screen, each with only its own text, a descriptive address and title, a sitemap
   and canonical links; the first page stays a few KB heavier at most.
+- Share banner (`og:image`, 1200 x 630), loader picture and README banner: JPG (quality 85-90,
+  progressive), never PNG; a PNG banner is several times heavier for the same look. When the app
+  draws its own banner with Skia, encode it as JPEG. PNG only for favicons and icons.
 - Test after every publish with Search Console URL Inspection ("Test live URL") and the Rich
   Results Test.
