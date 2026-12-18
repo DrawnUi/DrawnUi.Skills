@@ -28,7 +28,7 @@ Build web apps so the known browser traps never happen. Every rule exists becaus
 - Full-screen apps: `html, body { margin:0; height:100%; overflow:hidden }`, canvas `width:100%; height:100%; display:block`. Never a bare `100vh` on phones: it is the tallest viewport and the bottom goes under the browser bars. Where a viewport unit is needed, write `height:100vh; height:100dvh;` (dvh wins where supported).
 - An app embedded in a page section (a tool under a landing hero): size its box from the visible height, `height:min(78vh, 760px); height:min(78dvh, 760px);`, and give it no `min-height` floor. A floor (520 px) makes the box taller than a phone held sideways (342 px), and the app is cut off whatever the visitor scrolls. Make the app itself fit short boxes instead: let a short canvas (`on_canvas_resized` / resize callback) drop decorative pieces, and a narrow one keep only the main controls (the rest stays in its menu).
 - Viewport meta: `width=device-width, initial-scale=1`.
-- Do not add your own `user-select`, focus-outline or touch-callout rules on the canvas: the engine sets them; app CSS fighting them brings selection and blue frames back.
+- Every page's canvas CSS carries `user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;` from the first version, in every gestures mode. Without them a long press in iPhone Safari selects the canvas (blue frame) or opens the callout. The values match what the engines set, so they never fight; do not add focus-outline rules.
 - .NET: pure Wasm canvas pre-boot style `touch-action:none; display:block` (the library replaces touch-action for `Enabled`).
 - React: the `Canvas` takes the CSS box the app gives it (the engine sizes its backing store from the device-pixel box and redraws on resize), so the viewport-unit rule above applies: `height:100vh; height:100dvh;`, or no viewport unit at all: `html, body { height:100% }`, a flex column at `height:100%`, and a root with `flex:1; min-height:0` holding the `Canvas` at `height:100%`.
 - Rust: the template canvas has `touch-action:none` and `100dvh`; the page loads `<app>.js` + `drawnui_host.js` of the same drawnui version and calls `DrawnUi.start({ canvas, create })`.
@@ -110,7 +110,7 @@ Files with fixed names, cached without cache-control, are not checked again for 
 
 On a real iPhone (Safari) and an Android phone (Chrome), plus desktop Chromium, read the console on each:
 1. First load from a cleared cache, then a reload after a new deploy: new version shows.
-2. Long press on the canvas: no selection, no callout, no blue frame.
+2. Long press (1 s) on the canvas, on a real iPhone in Safari: no selection, no callout, no blue frame. Desktop or Chromium emulation does not show this; a release without this iPhone check does not ship.
 3. Double tap and long press on controls that use them; a sideways drag on a slider or carousel stays on it.
 4. A text field: keyboard opens on tap, field stays visible, return key closes it.
 5. Sound on first tap, music + effects together, volume changes the volume, sound back after a tab switch.

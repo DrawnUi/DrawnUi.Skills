@@ -180,7 +180,8 @@ frame; the old app, its wasm memory and its listeners go with the old frame.
 to show panics and engine warnings. Canvas CSS: `width: 100vw; height: 100vh; height: 100dvh`
 (dvh: the height Safari's toolbars leave free; with 100vh alone the bottom of the canvas sits under
 them on an iPhone), `display: block`,
-`touch-action: none`. Load large fallback fonts (emoji) through the font fallback so they never
+`touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+-webkit-tap-highlight-color: transparent` (without the last four a long press in iPhone Safari selects the canvas). Load large fallback fonts (emoji) through the font fallback so they never
 delay the first frame (see Emoji and symbols).
 
 **Saving a file the app made (export) on the web.** Desktop and Android browsers download a
