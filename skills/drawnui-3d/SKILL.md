@@ -140,6 +140,72 @@ control:
 - Switch live with `set_look` / `set_outline` (both controls): models, places and animations stay.
 - `antialias(true)` smooths edges (multisampling); it costs GPU time, so keep it for large viewers.
 
+## SkSL shaders on 3D surfaces (slots)
+
+**add3d shaders are written in SkSL and are cross-platform.** One SkSL text is a 3D shader for every platform and GPU
+API: OpenGL (Windows, Linux, Android), WebGL2 (browsers), Vulkan (Android) and Metal (iOS, macOS). Write no GLSL, MSL
+or SPIR-V. It is the same text a 2D `SkiaShaderEffect` takes (`half4 main(float2 fragCoord)`), so one shader can run
+on a 2D control and a 3D surface.
+
+How the translator picks it up: hand the text to a slot below (a property or builder call on SkiaModel3D /
+SkiaScene3D, or per material). Nothing else is registered or compiled by the app. add3d inserts the slot into its own
+3D program, then compiles it for the GPU the canvas runs on: as GLSL on OpenGL / WebGL2, translated to SPIR-V on
+Vulkan and to MSL on Metal. For the translator to take it, the text must:
+
+- be one complete SkSL effect: its `uniform` lines, helper functions, and `half4 main(float2 fragCoord)`;
+- declare every input it reads as a `uniform` (`iTime`, `iResolution`, `iOffset`, `iPosition`, your own names...);
+- read images only through `uniform shader name;` with `name.eval(point)`;
+- follow the portable rules at the end of this section.
+
+| Slot | What its result does | Rust (build / set) | .NET |
+|---|---|---|---|
+| glow | added on top, unlit (emissive) | `.glow_shader(sksl)` / `set_glow_shader(Some(..))` | `GlowShader` |
+| color | replaces the material's color and texture, then lit | `.color_shader` / `set_color_shader` | `ColorShader` |
+| normal | rgb = tangent-space normal map, green up | `.normal_shader` / `set_normal_shader` | `NormalShader` |
+| movement | rgb added to the vertex position, in model units | `.movement_shader` / `set_movement_shader` | `MovementShader` |
+| alpha | `.a` multiplies the surface's alpha | `.alpha_shader` / `set_alpha_shader` | `AlphaShader` |
+
+- On SkiaModel3D and SkiaScene3D. `null` / `None` turns a slot off. A material can have its own:
+  `set_material_glow_shader(material, ..)` (SkiaScene3D: `(object, material, ..)`), .NET `SetMaterialGlowShader`, the same for
+  every slot; a material's slot wins over the control's.
+- Inputs, as in 2D: `fragCoord` = the surface's uv times the shader size (y down), `iResolution` = that size (512 x 512;
+  `.shader_size(w, h)`, .NET `ShaderWidth` / `ShaderHeight`), `iOffset` = 0, `iTime`, `iMouse` (a press or drag on the
+  surface, in the same units; per object in a scene). Write `(fragCoord - iOffset) / iResolution` and the same text works
+  in 2D and 3D.
+- 3D-only inputs, declared like any uniform: `uniform float3 iPosition;` (the surface point), `iNormal` (facing the
+  viewer), `iViewDirection` (toward the viewer), `uniform int iMaterialIndex;` (-1 = none), and
+  `uniform shader iMaterialImage;` + `iMaterialImageResolution` (the material's own texture, so a color slot can tint it
+  instead of replacing it).
+- Your own uniforms: `.shader_uniform(name, &[..])` / .NET `SetShaderUniform(name, ...)`; an image child
+  (`uniform shader x;`): `.shader_image(name, texture)` / `SetShaderImage(name, texture)`.
+- A slot that reads `iTime` redraws every frame while the control is on screen; one without it costs nothing per frame.
+- Movement-slot surfaces are tapped where they are drawn (the hit test runs on the GPU).
+- Colors: return premultiplied colors as in 2D; add3d linearizes them before lighting.
+- Compile errors: the surface draws without the slot; the reason is in `error()` / `shader_error()` (Rust), `ShaderError`
+  (.NET), one line per failing program, named by object and material.
+- Build programs while loading, before the 3D shows: `prepare_shaders(cx, &[ShaderSet::new().glow(t).lit(true)])` (Rust),
+  `canvas.PrepareShaders(...)` (.NET); else the first frame that draws a new slot text compiles it.
+- Lights: `LIGHTS_SKSL` (Rust) / `Lights.Sksl` (.NET), prepended to a slot or 2D effect, gives `lightSurface(...)`,
+  `lightToon(...)`, `toLinear` / `fromLinear` and the app's lights (`.lights(..)` / `Lights`), so a 2D layer and a 3D model
+  light the same way.
+
+Portable SkSL (one text for every GPU): index uniform arrays only with a loop counter; no Skia-only helpers inside a
+slot beyond `child.eval(p)`; keep names free of the prefixes `u_`, `v_`, `a_`, `o_`, `dui_` (add3d's own).
+
+```csharp
+model.GlowShader = """
+    uniform float iTime;
+    uniform float2 iResolution;
+    uniform float2 iOffset;
+    half4 main(float2 fragCoord) {
+        float2 p = (fragCoord - iOffset) / iResolution - 0.5;
+        float rings = pow(0.5 + 0.5 * sin(length(p) * 40.0 - iTime * 4.0), 8.0);
+        half3 c = half3(0.1, 0.9, 1.0) * rings;
+        return half4(c, max(max(c.r, c.g), c.b));
+    }
+    """;
+```
+
 ## Interaction
 
 A model viewer behaves the same everywhere:
