@@ -891,6 +891,17 @@ Fix (in lib, `DrawnView.Android.cs`): `HiddenWakePreDrawListener` — a `ViewTre
 
 Debug method that found it: transition-only logs can't distinguish "never re-checked" from "re-checked, still hidden" — log inside `CheckElementVisibility` itself. `uiautomator dump` confirms native views exist with correct bounds while pixels stay empty.
 
+## Maps (SkiaMapsUi, OpenStreetMap tiles)
+
+OpenStreetMap's tile servers serve "Access blocked" tiles to requests whose User-Agent does not name the app, so a map built on a library default (or a made-up generic agent) shows no map. Build the tile layer with the add-on's helper:
+
+```csharp
+var layer = CustomizeDownloadedTiles.CreateOpenStreetMapLayer("MyApp/1.2 (+https://myapp.com)");
+map.Layers.Add(layer);
+```
+
+It sends that User-Agent with every tile request, uses the single `tile.openstreetmap.org` host (the old `a/b/c` subdomains are retired), and caches tiles on disk (LocalApplicationData/MapTiles, or pass a folder), as the OpenStreetMap tile usage policy asks. For tinted tiles, set `RenderBitmap` on the source from `CustomizeDownloadedTiles.CreateOpenStreetMap(...)`. Own `HttpTileSource`: pass `configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", "MyApp/1.2")` and a `FileCache`. Heavy traffic belongs on a commercial tile provider, not openstreetmap.org.
+
 ## Rendering a layout to PDF / image
 
 Load the `drawnui-pdf` skill (`docs/skills/drawnui-pdf/SKILL.md`, https://drawnui.net/skills/drawnui-pdf/SKILL.md): detached Measure/Arrange/Render into any Skia canvas, paper sizes, points vs pixels, warm-up passes for async images, `Pdf.SplitStackToPages` for pages that break between rows, image export, preview window, headless DrawnUi.Net. Short rules: no `UseCache` inside a report template, `SKDocument.BeginPage` takes points, warm up into an `SKPictureRecorder` not the page, render at unlimited height before splitting.
