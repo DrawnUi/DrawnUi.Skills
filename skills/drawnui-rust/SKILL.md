@@ -1719,7 +1719,10 @@ SkiaMap::new(TileSource::open_street_map("MyApp/1.2 (+https://myapp.com)"))
 ```
 
 - Pins: `MapPin::new(lat, lon).label(..).icon(PinIcon::new("assets/pin.png", 32.0, 40.0))` with
-  `z_index`, `visible`; the icon's anchor defaults to its bottom middle.
+  `z_index`, `visible`; the icon's anchor defaults to its bottom middle. Any control as a pin: make
+  it a child of the map (`.children(..)`) and give the pin `.view(handle)`; it follows the map by
+  translation, without new layouts.
+- Lines and areas take the short way across the date line.
 - Layers: `MapLayer::polyline(points, color, width)`, `MapLayer::polygon(points, fill, stroke, width)`.
 - A drag let go flings (`.fling(false)` turns it off); `fly_to` glides 700 ms, `set_center` /
   `set_zoom` jump.
