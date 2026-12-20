@@ -286,6 +286,16 @@ subscription moved from the page's constructor to the `Ui`, and the unsubscribe 
   so a port that drops `UseCache` changes performance, not looks.
 - **The browser build:** every browser app needs the link flags and the 1 MB stack from
   `drawnui-rust`; a stack overflow there corrupts memory without an error message.
+- **Shader layers drawn over other content:** a `SkiaShaderEffect` on a layer with no Image cache
+  paints the layer's children onto the canvas first, then shades a snapshot of them. A second shaded
+  layer stacked over another one (a crossfade, an overlay look) therefore covers what is under it with
+  its raw children. Give it an Image cache, or draw no children and take the input with
+  `use_background(UseBackground::Once)`, which copies what is on screen once, as a C# frozen frame.
+- **One uniform set in two places:** when a uniform that changes per frame (a fade share, a
+  progress) is also in a list of uniforms set when the shader changes, set the per-frame value last.
+  Otherwise the list's value wins on the switch frame and that frame draws wrong (in a Plus blend,
+  channels sum past 1: a one-frame flash). Check a transition frame by frame with a screencast, not
+  with screenshots: a two-frame fault falls between them.
 - **Behavior differences:** check the port's `PARITY.md` (in the DrawnUI for Rust repository) for
   every control you use. It lists what is ported, partial or skipped, and how each changed row differs.
 
