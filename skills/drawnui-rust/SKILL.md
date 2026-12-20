@@ -805,6 +805,17 @@ content is, positive toward the end (down, right), kept inside the content. Call
 count as scrolling, as a fling does: `SkiaScroll::is_scrolling()` stays true and hover waits until a
 frame passes without a call.
 
+## Images that fail to load
+
+- `SkiaImage::retry_loading(n)` (default 1): after a failed load the image tries again, waiting 1 s, 4 s,
+  15 s, then 15 s between tries. 0 = no retry, -1 = until the source changes. Every control showing the
+  same source shares one timer and one request. A new source (a recycled cell) ends the old one's
+  retries at once, so a late picture never lands on new data.
+- In the browser, failed images also load again when the page is back online (the `online` event),
+  whatever `retry_loading` says.
+- `has_error()` is true while the image shows nothing because of a failure; `on_error` runs once per
+  failed load.
+
 ## Images: one full copy per source
 
 A `SkiaImage` decodes the whole file, and every control showing the same source shares that one
