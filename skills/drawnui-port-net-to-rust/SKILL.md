@@ -31,6 +31,22 @@ Linux, icons, assets) is in the `drawnui-rust` skill: load both.
    - Where C# has a plain bug, follow its intent and mark the row `changed`.
    - Skip code with no callers (dead branches, obsolete APIs), and say so in the row.
 5. **Follow later C# fixes.** When the .NET code gets a fix after your port, port the fix and its test.
+6. **One source per element.** Before you port a control, find the C# that builds that exact
+   control (file and line) and put that location in a comment next to the Rust code. Two controls
+   that look alike on different screens or strips are often built by different C#, with different
+   settings: one label may shrink long text to fit, while a look-alike in another strip cuts it.
+   Port each one from its own source, never from a neighbor.
+7. **Every property, and only those.** Port each property the C# sets, and leave out what it does
+   not set. For a label, check font, size, spacing, `MaxLines`, `LineBreakMode`, `AutoSize`,
+   horizontal and vertical options and text alignment, and margins.
+8. **Compare with the shipped app.** Put each ported screen next to a capture of the published app
+   (a phone screenshot) as well as next to the C#. Where they differ, the shipped app shows what users
+   see: find out why before you move on.
+9. **Answer from the line, not from memory.** When a port is questioned, open the C# line it came
+   from and quote it with its location. If you cannot point to that line, say the port is unverified.
+10. **A missing engine feature is a request, not an estimate.** When DrawnUI for Rust lacks what the
+    C# uses (for example `AutoSize = AutoSizeType.FitHorizontal`), ask for it in the engine. A
+    stand-in carries a comment naming the C# feature it replaces, and the port's notes list it.
 
 ## The app shell
 
