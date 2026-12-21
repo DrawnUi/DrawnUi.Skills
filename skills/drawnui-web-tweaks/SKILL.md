@@ -44,6 +44,17 @@ Keep event propagation intact so DrawnUI handles custom menus. Leave ordinary pa
 - React: the `Canvas` takes the CSS box the app gives it (the engine sizes its backing store from the device-pixel box and redraws on resize), so the viewport-unit rule above applies: `height:100vh; height:100dvh;`, or no viewport unit at all: `html, body { height:100% }`, a flex column at `height:100%`, and a root with `flex:1; min-height:0` holding the `Canvas` at `height:100%`.
 - Rust: the template canvas has `touch-action:none` and `100dvh`; the page loads `<app>.js` + `drawnui_host.js` of the same drawnui version and calls `DrawnUi.start({ canvas, create })`.
 
+- An embedded app driven from outside controls (buttons or cards that `postMessage` into the iframe)
+  stays in view while it takes the change: WebKit runs an off-screen iframe at about 1 frame a second, so
+  a change sent while the iframe is scrolled away draws seconds later. On phones a tap on a control below
+  the iframe often scrolls it away. After each `postMessage`, bring the iframe back into view when it is
+  not fully visible (or make it sticky):
+  ```js
+  function show(){var r=wf.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)wf.scrollIntoView({block:r.height>innerHeight?"start":"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+  ```
+  Test it in WebKit at phone width by tapping the controls below the iframe; Chromium keeps a same-origin
+  iframe at full speed, so it never shows the delay.
+
 ## 4. Text input and the phone keyboard
 
 - Use `SkiaEditor` for every text field: it drives a hidden real input, so phones show their keyboard, input methods (CJK, accents) compose, paste works. Engine does it in all three.
