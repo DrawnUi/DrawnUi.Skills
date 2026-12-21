@@ -1498,12 +1498,13 @@ std, and coexist.
 - Never ship `--allow-multiple-definition` (wasm-ld) in a package: the first copy of each symbol wins, so code
   built with one toolchain or panic setting runs against another's std, and the crashes come at run time. Apple's
   linker has no working equivalent for force-loaded libraries.
-- Hiding internal symbols (`-Zstaticlib-hide-internal-symbols`, symbol-patching tools) lets separate libraries
+- Hiding internal symbols (nightly `-Zstaticlib-hide-internal-symbols`, symbol-patching tools) lets separate libraries
   coexist on ELF and Apple only; it does nothing for wasm, so the combined library is still needed for the browser.
 - .NET browser builds: the emscripten of .NET 11 links with the new wasm exception handling. Rust's prebuilt
   emscripten std carries the legacy one, and the browser then refuses the module ("mix of legacy and new exception
   handling instructions"). Build std yourself: nightly `-Zbuild-std=std,panic_abort` with `-C panic=abort -C
-  target-feature=-exception-handling`. .NET 10's last wasm-opt pass also needs `--enable-nontrapping-float-to-int`
+  target-feature=-exception-handling`; the archive then holds no exception-handling instructions at all. .NET 10's
+  emscripten accepts the prebuilt std: stable Rust with `-C panic=abort` is enough there. .NET 10's last wasm-opt pass also needs `--enable-nontrapping-float-to-int`
   (Rust's saturating float casts), added to `WasmOptConfigurationFlags` inside a target, not at evaluation.
 
 ## Add-on controls (controls in another crate)
