@@ -1481,6 +1481,31 @@ Credit Bill Gardner and Keith Martin, MIT Media Laboratory, 1994, for
 [KEMAR responses](https://sound.media.mit.edu/resources/KEMAR.html). See `drawnui-audio/README.md`
 and Coast gulls in `drawnui-add3d/examples/coast/traffic_sound.rs`.
 
+## Rust native libraries inside other apps (.NET, C, C++)
+
+A crate built as a `staticlib` for another app (a .NET package, a C++ host) carries its own copy of Rust's std. Two
+such libraries in one binary collide: `duplicate symbol: rust_eh_personality` and the allocator shims, as Rust's own
+reference warns ("multiple Rust staticlib files are likely to conflict"). It hits every platform where the app links
+static libraries into one file: the browser (emscripten, wasm-ld) and iOS / Mac Catalyst (force-loaded
+xcframeworks). Android `.so`, Windows `.dll`, Linux `.so` and macOS `.dylib` are separate files, each with its own
+std, and coexist.
+
+- One Rust static library per app, built from a crate that depends on every Rust part the app needs (Mozilla calls
+  this the "megazord"). Packages that ship static libraries agree on which one carries the shared C API; the others
+  leave their own out when it is linked (a shared build property that the linking package sets at evaluation,
+  checked in each package's link condition).
+- Keep that C API small and stable (`#[no_mangle] extern "C"`), so either library can serve it.
+- Never ship `--allow-multiple-definition` (wasm-ld) in a package: the first copy of each symbol wins, so code
+  built with one toolchain or panic setting runs against another's std, and the crashes come at run time. Apple's
+  linker has no working equivalent for force-loaded libraries.
+- Hiding internal symbols (`-Zstaticlib-hide-internal-symbols`, symbol-patching tools) lets separate libraries
+  coexist on ELF and Apple only; it does nothing for wasm, so the combined library is still needed for the browser.
+- .NET browser builds: the emscripten of .NET 11 links with the new wasm exception handling. Rust's prebuilt
+  emscripten std carries the legacy one, and the browser then refuses the module ("mix of legacy and new exception
+  handling instructions"). Build std yourself: nightly `-Zbuild-std=std,panic_abort` with `-C panic=abort -C
+  target-feature=-exception-handling`. .NET 10's last wasm-opt pass also needs `--enable-nontrapping-float-to-int`
+  (Rust's saturating float casts), added to `WasmOptConfigurationFlags` inside a target, not at evaluation.
+
 ## Add-on controls (controls in another crate)
 
 A control made in another crate implements `Control` and gives its builder and handler methods as
