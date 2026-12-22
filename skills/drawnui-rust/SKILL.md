@@ -294,6 +294,24 @@ runs Skia: some GL drivers leave stale pixels in Image caches recorded again whi
 changes when Skia reorders it. `Ui::gpu_reorder(true)` turns Skia's reordering back on: frames that
 record many Image caches at once take about 1 ms less; check your caches on the GPUs you target.
 
+## macOS build
+
+`cargo run --release` from the app folder, Skia from the release archive (Apple silicon and Intel).
+Put chained fixups in your app's `.cargo/config.toml` (the starter template has them):
+
+```toml
+[target.aarch64-apple-darwin]
+rustflags = ["-C", "link-arg=-Wl,-fixup_chains"]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-arg=-Wl,-fixup_chains"]
+```
+
+macOS 27 loads Rust binaries and dylibs linked this way; with Rust's default deployment target
+Apple's linker writes the older lazy-binding layout, which macOS 27 refuses at load ("mis-aligned
+LINKEDIT string pool"). The flag acts on final links only. Keep `MACOSX_DEPLOYMENT_TARGET` unset
+for this: it also reaches build scripts and proc-macros.
+
 ## Linux build
 
 The desktop host of Windows: winit (X11 and Wayland) + glutin, OpenGL. Packages (Ubuntu names):
