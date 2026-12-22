@@ -525,7 +525,8 @@ import { SkiaModel3D } from "drawnui-react-add3d";
   `Point`, `Spot`, `Sky`), `Shadows` / `GroundShadow` / `ShadowSoftness` / `ShadowReach`, `ShadowQuality` and
   `SetBlobShadow`, `AmbientOcclusion`, `Bloom`, `DepthOfField`, `MotionBlur`, `LightShafts`, `Fog`, `MirrorFloor`,
   `PostChain`, SkSL material slots, `Particles` (`Particles3D.Snow`, `Rain`, `Confetti`, `Fire`, `Smoke`), glTF vertex
-  colors, `NodePosition`. Not in React: `SkiaWorld3D` (use three.js for full 3D worlds), `UseAppLights`, levels of detail.
+  colors, `NodePosition`, levels of detail (set `Codecs3D.Simplifier = MeshoptSimplifier` from npm `meshoptimizer`).
+  Not in React: `SkiaWorld3D` (use three.js for full 3D worlds), `UseAppLights`.
 
 
 ## Gate 4 · Rust post-processing chains (local development)
