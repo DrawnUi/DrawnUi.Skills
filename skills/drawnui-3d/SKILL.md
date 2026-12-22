@@ -520,6 +520,12 @@ import { SkiaModel3D } from "drawnui-react-add3d";
   code).
 - `SkiaScene3D` for many objects in one pass, driven through its ref (`Add`, `SetPosition`, `Play`, ...).
 - Classes (`Model3D`, `Mesh3D`, `Texture3D`, `Look`, `LoadState3D`) also come from `drawnui-react-add3d/core`.
+- Next `drawnui-react-add3d` release (alpha, in the repository now): the light, shadow and effect properties of .NET on
+  both controls, same names and shaders: `Environment` (`EnvironmentImage.FromHdr`), `Lights` (`Light.Directional`,
+  `Point`, `Spot`, `Sky`), `Shadows` / `GroundShadow` / `ShadowSoftness` / `ShadowReach`, `ShadowQuality` and
+  `SetBlobShadow`, `AmbientOcclusion`, `Bloom`, `DepthOfField`, `MotionBlur`, `LightShafts`, `Fog`, `MirrorFloor`,
+  `PostChain`, SkSL material slots, `Particles` (`Particles3D.Snow`, `Rain`, `Confetti`, `Fire`, `Smoke`), glTF vertex
+  colors, `NodePosition`. Not in React: `SkiaWorld3D` (use three.js for full 3D worlds), `UseAppLights`, levels of detail.
 
 
 ## Gate 4 · Rust post-processing chains (local development)
