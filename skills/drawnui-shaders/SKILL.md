@@ -168,6 +168,9 @@ col += half3((g - 0.5) * 0.035);
 - **An effect drawn while an `Image` cache is made runs on the CPU** (raster surface, drawing thread): a heavy shader costs tens of ms per tile, a stutter in a scrolling list. Give such controls a GPU cache, or bake the result off the UI thread.
 - **Content that changes far slower than the frame rate gets no live effect**: render the shaded result once per change into an `SKImage` and show it in a plain cached `SkiaImage`.
 - **Count texture reads**: `iImage1.eval` is the main cost of most picture effects. When comparing two versions on a desktop, render both alternately several times; a single run is noisy, and desktop CPU timings never stand in for the cost on a phone GPU: measure on the device.
+- **Leave early where the effect draws nothing.** Lights, spots and overlays often cover a small part of the frame: test the distance (or the row) first and return the color unchanged beyond the reach of the falloff. Measured on a mid-range Android phone at 1080x1440: a string of lights along the top went from 18.3 to 4.9 ms, ten scattered spots from 14.4 to 6.3 ms, with the same picture. Put the limit where the falloff is below 1/1000, so no edge shows.
+- **Write fixed kernels out.** A loop that computes its sample offsets costs time in every pixel: precompute the offsets as constants and list the reads (13 reads: 11.8 to 10.3 ms, same picture).
+- **Compare speed on a phone with old and new alternating in one run**, and log its temperature and CPU clock limit (`dumpsys thermalservice`, `scaling_max_freq`): a warm phone lowers its clocks within a minute, and a later run then looks slower whatever the shader does.
 
 ## 8. Warm up shaders before their first use
 
