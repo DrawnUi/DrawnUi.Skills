@@ -80,6 +80,11 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - Call `Model3D::batch_static(|name| name.starts_with("seam"))` after building all parts, before model_from. Combines selected opaque leaf meshes with matching surface, parent and vertex layout. Positive uniform scales only. First part keeps pivot and name. Absorbed names disappear. Picking, material overrides, transforms and culling apply to whole group. Keep separately animated, selectable, textured or recolored parts out of selection.
 - See Atelier dial indices, leather stitching, crown flutes and movement fasteners. Check before/after with ATELIER_UNBATCHED in Windows capture or timing mode. Fewer submitted meshes alone do not establish frame-time gains.
 
+## Large model pictures in .NET iOS apps (development branch, not released yet)
+
+- Add3D keeps a model's unpacked pictures in native memory on every platform, and views that ask for the same file at the same time share one read. Nothing to set in the app.
+- Do the same with big buffers of your own on iOS 27 with .NET 11 or NativeAOT (photos, textures, sound: several hundred MB together): keep them in native memory (`NativeMemory.Alloc`, `SKBitmap`, `SKData`) and copy only what you need into arrays. The garbage collector has little address space there, whatever memory the phone has free (dotnet/runtime#136569). Catch `OutOfMemoryException` on a large array as a sign of it.
+
 ## glTF KTX2 / Basis textures: optional in Rust and .NET (development branch)
 
 - Enable optional Cargo feature `ktx2` on drawnui-add3d for `KHR_texture_basisu` or direct `Texture3D::decode`. Disabled by default. Without feature, optional glTF textures use core source, required Basis returns error. With feature, supply KTX2 URI via `GltfAsset3D::resolve` or embed as buffer view. Only selected image URI is requested unless another material also uses fallback. Malformed selected images return errors.
