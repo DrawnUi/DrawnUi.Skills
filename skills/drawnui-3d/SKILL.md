@@ -44,7 +44,7 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 
 ## Rust thin glass and smooth lathes (local add3d-vulkan development)
 - Windows OpenGL first. SkiaModel3D uses set_material_transmission(material, Some((amount, ior, thickness))). SkiaScene3D adds object name before material. None restores asset defaults. Use amount 0..1, IOR >= 1, thickness in world units >= 0. Example Atelier crystal uses (1., 1.77, 0.042).
-- Scalar glTF KHR_materials_transmission, KHR_materials_ior and KHR_materials_volume thickness. Samples resolved scene color with refraction offset and roughness mip levels. Screen-space approximation, no offscreen geometry or multilayer volume simulation. Costs frame copy and mip generation when active. Do not assume Metal, Vulkan or C# parity.
+- Scalar glTF KHR_materials_transmission, KHR_materials_ior and KHR_materials_volume thickness. Samples resolved scene color with refraction offset and roughness mip levels. Screen-space approximation, no offscreen geometry or multilayer volume simulation. Draws on OpenGL, WebGL2, Vulkan (Android) and Metal (iOS, macOS), the same look. Costs a frame copy and mip generation only while a glass surface is on screen; scenes without glass pay nothing.
 - Mesh3D::lathe_smooth(profile, segments) blends normals across profile bands for continuous surfaces like optical domes. Use lathe for machined corners. Both provide UV tangents for brushed reflections.
 
 ## Rust external glTF resources and cubic clips (local add3d-vulkan development)
@@ -640,6 +640,10 @@ if (airControl.x > 0.0) rgb = worldAtmosphere(rgb, eye, P, sun);
 
 Built-in standard.frag already applies helper. Keep atmospheric calculations in world/atmosphere.sksl. WebGL2 tested. Offline shader translation alone does not establish device support.
 
+## Many small transparent things in few draws (Rust World3D)
+
+Rain drops, splashes, ripples and sparks drawn as separate nodes are instanced when they share mesh and material and stand next to each other in draw order. Blended nodes are sorted by `Material3D.order` first, then by distance, so two blended materials spread through the same space alternate and each change starts a new draw. Give every such material its own `order` (ripples on ground -2, drops 1, streaks 2) and each group draws together. Additive materials look the same in any order among themselves. Check `Stats.batches` before and after.
+
 ## Seeded scatter and cutout mipmaps
 
 Rust World3D (development branch). Place scenery once during scene setup. Coordinates and spacing use world units on XZ plane. Example excludes central road strip.
@@ -699,7 +703,7 @@ scene.SetMaterialTransmission("watch", "crystal", (1f, 1.77f, .036f));
 
 C# uses embedded glTF or GLB. KHR_texture_transform applies scale, rotation in radians and offset, honoring texCoord override. Base color UVs also drive picking. Independent normal, metallic-roughness, emissive and occlusion UVs use 2 extra vec4 streams only where needed. Those surfaces draw individually on GL/WebGL2. Avoid explicit instance batches for mixed UVs. Vulkan and Metal lack separate streams.
 
-C# finish overrides also work on SkiaModel3D without object argument. Null restores imported scalar values. Clear coat uses strength and roughness, anisotropy uses strength and rotation in radians, transmission uses amount, IOR and thickness in world units. GL and WebGL2 use shared Rust Lit surface shaders. Per-pixel extension maps are unsupported. Thin glass reads 1 resolved opaque color copy plus mip chain per active view and reserves 1 sampler. It cannot reveal off-screen geometry or refract other glass. Use Mesh3D.LatheSmooth for curved domes, Lathe for crisp bevels. See Atelier. No new Vulkan or Metal finish parity claim.
+C# finish overrides also work on SkiaModel3D without object argument. Null restores imported scalar values. Clear coat uses strength and roughness, anisotropy uses strength and rotation in radians, transmission uses amount, IOR and thickness in world units. GL and WebGL2 use shared Rust Lit surface shaders. Per-pixel extension maps are unsupported. Thin glass reads 1 resolved opaque color copy plus mip chain per active view and reserves 1 sampler. It cannot reveal off-screen geometry or refract other glass. Use Mesh3D.LatheSmooth for curved domes, Lathe for crisp bevels. See Atelier. C# draws clear coat, brushing and thin glass on Android Vulkan and Apple Metal too (development line, check your package). `Add3dSettings.LogEnabled = true` writes the 3D details to the log; real failures are logged without it. Glass there is copied only in frames that have it.
 
 ### Normal-driven SSR and soft shadow boundaries
 
@@ -940,3 +944,9 @@ Use these rules in app settings. Apps synchronize sliders and any Adaptive toggl
 | Equal bounds below 100%, e.g. 70/70 | Show **Fixed 70%**. Reopen range to resume previous Auto or manual FPS target. |
 
 For native Off in Rust, set both `target_ms = None` and `scale = 1.0`. Clearing target alone freezes current scale. Keep preset effects intact. In hosted C#, `AdaptiveResolution = false` bypasses slider bounds. Native output also requires global `Add3dSettings.RenderScale` at 1. For fixed percentages below 100%, keep controller enabled with equal bounds. Density and pixel budget guide open ranges. Explicit limits take priority. Verify both drag directions, touch scrolling, preset switching, toggle round trips and actual texture dimensions.
+
+## Night scenes with World3D (Rust, Add3D Alpha)
+
+- **Count spot lights in the 12.** The surface shader takes 12 lights in total, spot lights first, then point lights in the order given; the rest are left out and the console says so once ("World3D: 1 spot + 12 point lights asked, 12 drawn"). Read that line after every light you add. Let two lights that never matter together share a place (a rim light steps aside while a flash is on), and fade a shared place through zero when it moves from one subject to another.
+- **Fill light for a dark subject on a wet road:** put a small point light just above the ground, close to the subject's front. It lights the front from below and its reflection on the road reads as the subject's own lamp mirrored in the water. A light at chest height leaves a loose bright patch on the road instead.
+- **Volumetric fog over close cards** (drops on a lens, a window frame): these sit nearer than the fog's `Start`, so they stay clear. Check them again after changing it.
