@@ -924,6 +924,7 @@ map.Fit(route, 40);
 
 - `Fit(places, padding)` holds through resizes until the user moves the map; the Home key fits again.
 - `TilesColorFilter` recolors the tiles only (a dark map); lines, pins and the credit keep their colors.
+- `TilesDensity`: 0 (default) = the sharpest tiles for the screen. Lower = coarser tiles, bigger street names, fewer requests on phones: 1 = level nearest to `Zoom`, 1.41 = `Zoom` rounded up.
 - `TilesLoaded` says true when every visible tile is here, false when some failed; it may arrive on a background thread. Wait for it before taking a picture of the map off screen.
 - Still map (a preview in a list): `InputTransparent = true`.
 - The credit of the tile server is drawn on the map and opens its licence page: keep it visible, OpenStreetMap requires it.
