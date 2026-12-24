@@ -760,6 +760,28 @@ Use on GL/WebGL2. Configure nodes, custom materials, LODs, lights, shadows, prob
 
 In C#, request `Task<WorldShaderWarmup> task = view.WarmUpAsync(progress, token);` on UI thread before first paint. Keep UI thread free while awaiting it. Concurrent callers share first request. Read Ready, Total, Parallel and Complete. For custom GL hosts call World3DGl.PollShaderWarmup(screenReflections) once per paint until Complete, then Render. CancelShaderWarmup releases pending links on owning context. Rebuild matching native or Wasm archive for new ABI. Existing model and scene PrepareShaders API has separate caches.
 
+C# recipe for a scene with pictures, the page stays responsive the whole time: decode pictures on a background thread, then set `Build` and await `WarmUpAsync` on the UI thread. The control draws nothing until the shaders are ready, so show a placeholder over it and hide it after the await. Decoding needs no GPU. Setting `Build` first matters: preparation starts once the scene exists.
+
+```csharp
+async void ShowStreet(SkiaWorld3D view, SkiaControl placeholder) // called on the UI thread
+{
+    try
+    {
+        var pictures = await Task.Run(DecodePictures);
+        view.Build = world => BuildStreet(world, pictures);
+        await view.WarmUpAsync();
+    }
+    catch (Exception e)
+    {
+        Super.Log(e); // after a failed preparation the scene still draws and builds each shader when needed
+    }
+
+    placeholder.IsVisible = false;
+}
+```
+
+Measured on a Mali-G57 phone (Vulkan), a night street with 3 starts each: the first frame of the scene took 65-81 ms with this recipe and 454-1193 ms without it; the scene showed up to about half a second later.
+
 Check first actual composed frame before dismissing splash. Shader progress covers World3D programs only. Textures, buffers, driver work on first draw, Skia compositing and later material or effect changes can still cost time. Parallel extension permits deferred status checks, with up to 4 successful finalizations per paint. Without it each paint can block on 1 link. Keep completed programs in same renderer and context. For Vulkan see Android section below. See ChristmasBlazor for C# integration.
 
 ## World3D Windows host coverage (development, 2026-12-20)
