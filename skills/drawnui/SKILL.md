@@ -909,6 +909,26 @@ map.Layers.Add(layer);
 
 It sends that User-Agent with every tile request, uses the single `tile.openstreetmap.org` host (the old `a/b/c` subdomains are retired), and caches tiles on disk (LocalApplicationData/MapTiles, or pass a folder), as the OpenStreetMap tile usage policy asks. For tinted tiles, set `RenderBitmap` on the source from `CustomizeDownloadedTiles.CreateOpenStreetMap(...)`. Own `HttpTileSource`: pass `configureHttpRequestMessage: r => r.Headers.TryAddWithoutValidation("User-Agent", "MyApp/1.2")` and a `FileCache`. Heavy traffic belongs on a commercial tile provider, not openstreetmap.org.
 
+## Maps (SkiaMap, add-on in development, not on nuget.org yet)
+
+`SkiaMap` (namespace `DrawnUi.Maps`) draws OpenStreetMap or any slippy-map tile server on the canvas, with the names of DrawnUI for Rust's `SkiaMap`. One package per head: `DrawnUi.Blazor.Maps`, `DrawnUi.Web.Maps`, `DrawnUi.Maui.Maps`, `DrawnUi.OpenTk.Maps`, `DrawnUi.Wpf.Maps`, `DrawnUi.Net.Maps`.
+
+```csharp
+var map = new SkiaMap(TileSource.OpenStreetMap("MyApp/1.2 (+https://myapp.com)"))
+{
+    Layers = [new MapPolyline(route, Color.Parse("#E91E63"), 5)],   // (double lat, double lon)[]
+    Pins = [new MapPin(44.8206, 20.4489) { Label = "Start" }],
+};
+map.Fit(route, 40);
+```
+
+- `Fit(places, padding)` holds through resizes until the user moves the map; the Home key fits again.
+- `TilesColorFilter` recolors the tiles only (a dark map); lines, pins and the credit keep their colors.
+- `TilesLoaded` says true when every visible tile is here, false when some failed; it may arrive on a background thread. Wait for it before taking a picture of the map off screen.
+- Still map (a preview in a list): `InputTransparent = true`.
+- The credit of the tile server is drawn on the map and opens its licence page: keep it visible, OpenStreetMap requires it.
+- Tiles are kept on disk outside the browser; a refused tile counts as failed and is asked for again later.
+
 ## Rendering a layout to PDF / image
 
 Load the `drawnui-pdf` skill (`docs/skills/drawnui-pdf/SKILL.md`, https://drawnui.net/skills/drawnui-pdf/SKILL.md): detached Measure/Arrange/Render into any Skia canvas, paper sizes, points vs pixels, warm-up passes for async images, `Pdf.SplitStackToPages` for pages that break between rows, image export, preview window, headless DrawnUi.Net. Short rules: no `UseCache` inside a report template, `SKDocument.BeginPage` takes points, warm up into an `SKPictureRecorder` not the page, render at unlimited height before splitting.
