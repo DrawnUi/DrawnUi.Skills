@@ -796,6 +796,20 @@ Measured on a Mali-G57 phone (Vulkan), a night street with 3 starts each: the fi
 
 Check first actual composed frame before dismissing splash. Shader progress covers World3D programs only. Textures, buffers, driver work on first draw, Skia compositing and later material or effect changes can still cost time. Parallel extension permits deferred status checks, with up to 4 successful finalizations per paint. Without it each paint can block on 1 link. Keep completed programs in same renderer and context. For Vulkan see Android section below. See ChristmasBlazor for C# integration.
 
+### Changing weather, time of day or quality during play (in development, not released)
+
+A new look of a running World3D scene (rain, night, another quality level) needs programs the scene has not drawn with yet. Prepare it first, then switch:
+
+- .NET: `var state = view.PrepareState(world => ApplyRain(world));` on the drawing thread, for example in the `Frame` callback. The change runs on a copy, the picture on screen stays. In later frames, when `view.IsStateReady(state)` is true, call `ApplyRain(view.World!)` and `state.Dispose()`. `World3DGl` has the same two methods. Before the world exists `PrepareState` returns null and `IsStateReady(null)` is true.
+- Rust: `let state = world.prepare_state(apply_rain);`, then `world.is_state_ready(&state)`, apply the same change, drop the state.
+- Keep the change in one method and use it for both calls, so the prepared look and the real one match.
+- The change may set visibility, lights, fog, effects, material values and uniforms, SMAA, MSAA. Add objects, maps and particles before the call: in .NET they throw inside it.
+- Settings of the `SkiaWorld3D` control (`DisabledFeatures`, `Smaa` and others): set them on `world` inside the change, and on the control when the state is ready.
+- For a fade prepare its middle and its end, one state per frame.
+- Android (Vulkan) prepares in the background. Other platforms answer "ready" at once and prepare nothing, so the same code runs everywhere.
+
+`SpecializedShaders` (.NET, `SkiaWorld3D` and `World3DGl`) / `specialized_shaders` (Rust), off by default: on Android a worker makes a smaller shader per material during play; same picture, a little less GPU time per frame. Other platforms ignore it.
+
 ## World3D Windows host coverage (development, 2026-12-20)
 
 Use SkiaWorld3D in an accelerated canvas. Set HorizontalOptions and VerticalOptions to LayoutOptions.Fill or give explicit dimensions. Assign Build, Frame and Camera. Call WarmUpAsync while mounted and painting. WPF and MAUI Windows use host ANGLE ES 3 via dui_world_create_angle_v1. OpenTK Windows uses desktop WGL via dui_world_create_v1. Never create another GL context. Both require matching net-world bridge. Pack with -p:Add3DWorldWinX64=<absolute path to drawnui_add3d.dll> for Windows x64. Ordinary builds do not bundle it automatically. Blazor and standalone Wasm need matching Emscripten archive linked in app. Android MAUI Vulkan requires separate arm64 bridge below. Apple hosts are being integrated separately. Existing model and scene controls have separate backend support.
