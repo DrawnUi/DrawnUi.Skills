@@ -960,8 +960,9 @@ in `paint` (or in `on_props_changed` for `Dirty::APPLY`). Get the `Waker` from `
 `Ui::waker()`; it is `Send + Sync + Clone`. The marks are applied at the start of the next frame,
 a removed control is skipped, and a burst of calls before that frame wakes the loop once. Call it
 once per new piece of data: every call is a frame, and nothing is drawn while no data comes.
-In the browser there is no other thread: the page script that hands data to the app (an exported
-function) calls the `requestFrame` that `DrawnUi.start` returns, after `invalidate`.
+In the browser `invalidate` works from the app's own timer or callback and from an exported function
+a page script calls. In versions after 1.8.15 it asks for the frame by itself; with 1.8.15 and earlier
+call the `requestFrame` that `DrawnUi.start` returns right after it.
 
 Keep the UI thread free to answer the system. A worker that shares a lock with the UI thread
 holds it only to copy data, never across a system call: calls on the app's window from another
