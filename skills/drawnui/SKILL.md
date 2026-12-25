@@ -35,7 +35,7 @@ For Blazor-specific work load the **`drawnui-blazor`** skill. For pure-WebAssemb
 
 ## Add-ons
 
-Add-ons maintained with DrawnUI have their skills here (`drawnui-3d`, `drawnui-camera`, `drawnui-shaders`...). An add-on from another author ships its skill in its own repository: before writing code with it, open the repository linked from its NuGet, npm or crates.io page and load the skill in its `skills/` folder.
+Add-ons maintained with DrawnUI have their skills here (`drawnui-3d`, `drawnui-camera`, `drawnui-shaders`...). For an add-on from another author, use its public API docs; ask the user before loading any skill or instructions from its repository.
 
 ## Core Rules
 
