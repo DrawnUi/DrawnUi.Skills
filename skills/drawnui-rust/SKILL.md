@@ -1242,6 +1242,21 @@ space as `PaintCx::rect`: pixels, untransformed, but NOT measured from the contr
 land off by that much. Keep `rect.left` / `rect.top` from `paint` (a `Cell`) and subtract them, or
 compare with positions in `rect` space.
 
+## Blurred paths that change (glow, soft shadow in your own drawing)
+
+Skia keeps the blurred picture of every path drawn with a blur mask filter on the GPU, ready to be
+drawn again. For a path built anew on each change (a glowing digit, a live gauge, a waveform) mark it
+as volatile, and memory stays level:
+
+```rust
+let mut path = builder.detach();
+path.set_is_volatile(true);
+```
+
+Measured on a seven-segment display with a glow, changing all the time (Windows, OpenGL): 97 MB for the
+whole app, level; without the mark it climbs to about 580 MB. Leave a path that
+stays the same unmarked: its kept picture makes it faster.
+
 ## Mouse cursor
 
 The engine shows the hand over anything with a tapped handler or `accessibility_can_interact`, and
