@@ -72,7 +72,7 @@ createRoot(document.getElementById("root")!).render(
 - A control with no `FontFamily` draws in CanvasKit's built-in face, not your font (same as DrawnUi.Net). Register the
   app default with `ConfigureStyles` as above. A `SkiaLabel` style does NOT reach button captions, because `SkiaButton`
   pushes its own (empty) `FontFamily` onto its label — the .NET behaviour too — so add a second style for
-  `TargetType: SkiaButton` (or set `FontFamily` per button) when you want your font on captions. `SkiaShell`'s own
+  `TargetType: SkiaButton` (or set `FontFamily` per button) when you want your font on captions, and `TargetType: SkiaEditor` for text fields, which hand their own `FontFamily` to text and placeholder the same way. `SkiaShell`'s own
   Back / Home chrome are buttons, so the button style covers them as well.
 - Styles are defaults: the JSX props of a control always win, and a control built in code-behind keeps whatever your
   code set before its first measure. `BasedOn`, `Triggers` and the per-control `Style` property are not ported.

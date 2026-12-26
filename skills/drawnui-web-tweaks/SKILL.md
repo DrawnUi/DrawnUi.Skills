@@ -66,7 +66,7 @@ Keep event propagation intact so DrawnUI handles custom menus. Leave ordinary pa
 
 ## 4b. Fonts on buttons (.NET)
 
-- A `SkiaButton` hands its own `FontFamily` (empty by default) to its caption, so a `SkiaLabel` style alone leaves button captions in the browser's fallback font. Style `SkiaButton.FontFamilyProperty` too, or set `FontFamily` on each button.
+- A `SkiaButton` hands its own `FontFamily` (empty by default) to its caption, so a `SkiaLabel` style alone leaves button captions in the browser's fallback font. Style `SkiaButton.FontFamilyProperty` too, or set `FontFamily` on each button. Text fields work the same way: style `SkiaEditor.FontFamilyProperty` (React: a style with `TargetType: SkiaEditor`).
 
 ## 5. Keys
 
@@ -81,6 +81,9 @@ Keep event propagation intact so DrawnUI handles custom menus. Leave ordinary pa
 
 - Start sound only from a gesture; "AudioContext was not allowed to start" before the first tap is normal, never an error.
 - Rust: engine does it with `drawnui-audio` 0.1.3+: it opens Web Audio in the first tap and comes back after a tab switch or screen lock on the next tap. No app code.
+- Rust games with measured Web Audio underruns during long rendering frames can opt into
+  `drawnui-audio` feature `web-long-buffer` (unreleased, check manifest first). Queue grows
+  from 85 to 149 ms at 48 kHz. Compare playback gaps and input latency in foreground tab.
 - .NET and React (the app's own Web Audio):
   - One `AudioContext` for music AND effects; music through `createMediaElementSource` on one reused `HTMLAudioElement`.
   - Every volume on a `GainNode`: iOS ignores `element.volume`.
