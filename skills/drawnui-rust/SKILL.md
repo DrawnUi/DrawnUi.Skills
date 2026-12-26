@@ -310,7 +310,7 @@ record many Image caches at once take about 1 ms less; check your caches on the 
 ## macOS build
 
 `cargo run --release` from the app folder, Skia from the release archive (Apple silicon and Intel).
-Put chained fixups in your app's `.cargo/config.toml` (the starter template has them):
+Add chained fixups to your app's `.cargo/config.toml`, also in a copy of the starter template:
 
 ```toml
 [target.aarch64-apple-darwin]
