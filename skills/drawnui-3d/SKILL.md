@@ -886,6 +886,7 @@ view.Frame = (v, t) =>
 ```
 
 - `ImportGlb` belongs in `Build`. `model.Parts` holds `Index`, `Name`, `Material` (null for a transform group) and `Local`; `model.Warnings` lists what was left out or simplified. Bytes that cannot be imported throw `InvalidDataException` with the reason.
+- Same model several times: `ImportGlbCopies(bytes, 2)` returns one `ImportedModel3D` per copy. The copies share geometry, textures and materials; each has its own `Root`, part indices, transforms and tints, and can be hidden on its own. Two separate `ImportGlb` calls load the file twice.
 - `Index` is the slot in `Transforms`, and the one `SetTint` and `SetVisible` take. A mesh with several materials gives one part per material, all with the name of their node: tell parts apart by `Index`, show `Material` to the user.
 - SkiaWorld3D fills the start pose by itself. With World3DGl directly, call `InitializeTransforms(pose)` once after everything is added. Move an imported part from its `Local`, not from identity.
 - `Pick(x, y, aspect)`: x and y from 0 to 1 from the top left corner of the 3D area, aspect = its width / height. Call it in `Frame`, on the render thread, never in the tap handler. It tests the pose of the last drawn frame, so call it after the first one.
@@ -894,7 +895,7 @@ view.Frame = (v, t) =>
 - World3D has no outline call for the selected part: use `SetTint`, restore with `Vector4.One`. Keep a list beside the 3D view so selection also works from the keyboard and a screen reader.
 - Import takes a self-contained GLB with opaque triangles and one UV set. Skins, animations, morphs, blended or cutout materials and other required extensions are refused with a message. Models with animations go to SkiaModel3D or SkiaScene3D. Imported data lives as long as the world: hide a model with `SetVisible(model.Root, false)`.
 
-Rust: `let model = world.import_glb(&bytes)?;` gives `root`, `parts` (`node`, `name`, `material`, `local`) and `warnings`; the start pose is already set on the nodes. `world.pick(x, y, aspect)` returns `Option<WorldHit3D>` with `node`, `triangle`, `point`, `uv`, `distance`.
+Rust: `let model = world.import_glb(&bytes)?;` gives `root`, `parts` (`node`, `name`, `material`, `local`) and `warnings`; the start pose is already set on the nodes. `world.import_glb_copies(&bytes, 2)?` returns a `Vec` with one model per copy. `world.pick(x, y, aspect)` returns `Option<WorldHit3D>` with `node`, `triangle`, `point`, `uv`, `distance`.
 
 ### Adaptive target
 
