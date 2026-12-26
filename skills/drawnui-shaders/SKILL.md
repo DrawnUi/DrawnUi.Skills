@@ -226,7 +226,7 @@ warmup.Dispose();
 
 ## 10. Shader slide transitions
 
-`SkiaShaderCarousel` (`DrawnUi.Controls`) blends the from / to slides with a gl-transitions style shader (`vec4 transition(vec2 uv)` using `getFromColor(uv)` / `getToColor(uv)`, uniforms `progress` and `ratio`): `TransitionShader` (file), `TransitionShaderCode` (inline) or a custom `TransitionTemplate`. Cell templates must use `UseCache = Image` (the effect samples the cells' caches). A swipe during a transition finishes it in `InterruptedTransitionMs` (default 50), then plays the next.
+`SkiaShaderCarousel` (`DrawnUi.Controls`) blends the from / to slides with a gl-transitions style shader (`vec4 transition(vec2 uv)` using `getFromColor(uv)` / `getToColor(uv)`, uniforms `progress` and `ratio`): `TransitionShader` (file), `TransitionShaderCode` (inline) or a custom `TransitionTemplate`. The transition text also carries its own `main`, in every engine (.NET, React, Rust): `half4 main(float2 coord) { float2 uv = (coord - iOffset) / iResolution; return transition(float2(uv.x, 1.0 - uv.y)); }`; shaders from the gl-transitions collection come without it, so add it when porting one. Cell templates must use `UseCache = Image` (the effect samples the cells' caches). A swipe during a transition finishes it in `InterruptedTransitionMs` (default 50), then plays the next.
 
 ## 11. Checking a shader without a device
 
