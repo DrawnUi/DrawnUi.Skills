@@ -470,6 +470,10 @@ createRoot(document.getElementById("root")!).render(
   engine loader (images, sprites, fonts, SVG, GIF, Lottie, shaders) fetches through `Super.ResolveAssetUrl`, which
   adds `?v=<hash>`, so browsers and CDNs can cache those files for long without serving an old copy after a change.
   Bundled files already have hashed names. Replace `Super.ResolveAssetUrl` to map sources yourself (a CDN prefix).
+- App in a folder with direct links (`/app/trips/5`): Vite `base: "/app/"`, and before `Super.UseDrawnUi()` put the base
+  in front of relative sources, so fonts and images load on every route:
+  `const stamp = Super.ResolveAssetUrl; Super.ResolveAssetUrl = (s) => /^([a-z]+:|\/)/i.test(s) ? stamp(s) : import.meta.env.BASE_URL + stamp(s);`
+  CanvasKit's wasm follows `base` by itself. The server answers page routes with `index.html` and missing files with 404.
 - Embedded widgets (1.6.0), `import { Fiddle } from "drawnui-react"`, same API as DrawnUI Fiddle for .NET and Rust:
   `Fiddle.Query.Int("count", 5)` (URL parameters, case-insensitive; `Text`, `Double`, `Bool`, `Csv`, `List`),
   `Fiddle.Emit("buy", { plan: "premium" })` (to the embedding page as `{ fiddle, app, data }`, JSON up to 4 KB),

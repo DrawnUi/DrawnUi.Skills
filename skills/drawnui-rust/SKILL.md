@@ -100,6 +100,10 @@ list misses every entry point a newer drawnui adds, and the page then fails with
 custom shell) generates the list from the drawnui version it builds, every `dui_*` of the crate
 (`grep -ho 'fn dui_[a-z0-9_]*' <drawnui>/src/*.rs | sed 's/^fn /_/'`), at each build.
 
+**App in a folder with direct links** (`/app/trips/5`): the page's script, wasm and asset addresses are
+relative, so put `<base href="/app/">` (the real path, slash at the end) first in the head of
+`web/index.html`. The server answers page routes with `index.html` and missing files with 404.
+
 ### The wasm stack: never drop these two flags
 
 - Emscripten's default stack is **64 KB** and an overflow is **not checked** by default: the stack
