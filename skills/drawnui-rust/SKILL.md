@@ -284,6 +284,15 @@ The app is built as an emscripten side module and swapped into the running engin
 (other features) on Visual Studio 18 (2026) needs a rust-skia with VS 18 detection; without it
 bindgen fails with `'cassert' file not found`.
 
+**Shipping the exe:** Skia is built against Microsoft's dynamic C++ runtime, so the app needs
+`msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll`. A PC without the Visual C++
+Redistributable cannot start it ("VCRUNTIME140.dll was not found"). Ship the three files next to
+the exe (Microsoft allows this app-local copy; take them from Visual Studio's
+`VC\Redist\MSVC\<version>\x64` or `arm64\Microsoft.VC*.CRT`), or have the installer add the
+Redistributable. The starter template's `build.rs` copies them next to the exe. A static runtime
+(`+crt-static`) does not link with the prebuilt Skia. The rest of the C runtime (UCRT) is part of
+Windows 10 and 11.
+
 Runs started by scripts or test tools while someone works at the machine: set
 `DRAWNUI_NO_ACTIVATE=1` in the app's environment. The window then opens behind the one in use,
 without taking the keyboard or flashing in the taskbar, and draws as usual. Without it an app
