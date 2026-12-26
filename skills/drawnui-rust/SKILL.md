@@ -789,8 +789,8 @@ it binds and measures only that: `cx.items_inserted(list, index, count)` (a page
 `cx.items_removed(list, index, count)`, `cx.items_changed(list, index)` (one item's data),
 `cx.items_moved(list, from, to)`, and `cx.items_reset(list)` when everything changed (a new
 filter or sort). Rows of one height: `.measure_items_strategy(MeasuringStrategy::MeasureFirst)`
-measures the first and uses its height for all; rows of different heights keep the default
-`MeasureVisible`. `split(n)` on a column lays the items out in `n` columns. For the next page,
+measures the first and uses its height for all; rows of different heights in a long list set
+`MeasureVisible` (the default, `MeasureAll`, measures every row before the list shows). `split(n)` on a column lays the items out in `n` columns. For the next page,
 `on_load_more` on the scroll fires `load_more_offset` points from the end (see "Loading the next
 page of a list"). This example runs as `drawnui/tests/skill_list_and_editor.rs` in the repository.
 
