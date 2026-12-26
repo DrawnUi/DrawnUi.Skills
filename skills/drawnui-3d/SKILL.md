@@ -861,7 +861,7 @@ Register parent first. In Rust use `world.set_parent(child, Some(root))` or pass
 
 ### Static GLB and picking in World3D (in development, not in 11.0.1-pre10)
 
-Checked so far: .NET 11 on WPF (Windows x64, OpenGL) and on Blazor WebAssembly (Chrome, WebGL2, mouse and emulated touch), with a camera model and a textured vase. Other platforms need a native library that carries the new calls. Released packages do not have this API: there, World3D takes mesh data, and `FromGltf` / `HitTest` belong to SkiaModel3D and SkiaScene3D.
+Checked so far on .NET 11 with a camera model and a textured vase: WPF, WinUI 3, OpenTK and MAUI on Windows x64, OpenTK on macOS (Apple silicon), Blazor WebAssembly in Chrome (WebGL2, mouse and emulated touch). Phones are not checked yet. Other platforms need a native library that carries the new calls. Released packages do not have this API: there, World3D takes mesh data, and `FromGltf` / `HitTest` belong to SkiaModel3D and SkiaScene3D.
 
 C#, a model in the world and a tap that selects a part:
 
@@ -890,7 +890,7 @@ view.Frame = (v, t) =>
 - Same model several times: `ImportGlbCopies(bytes, 2)` returns one `ImportedModel3D` per copy. The copies share geometry, textures and materials; each has its own `Root`, part indices, transforms and tints, and can be hidden on its own. A material change shows on every copy, the tint is per copy. Copies start at the same place: move the roots apart. Two separate `ImportGlb` calls load the file twice.
 - `Index` is the slot in `Transforms`, and the one `SetTint` and `SetVisible` take. A mesh with several materials gives one part per material, all with the name of their node: tell parts apart by `Index`, show `Material` to the user.
 - SkiaWorld3D fills the start pose by itself. With World3DGl directly, call `InitializeTransforms(pose)` once after everything is added. Move an imported part from its `Local`, not from identity.
-- `Pick(x, y, aspect)`: x and y from 0 to 1 from the top left corner of the 3D area, aspect = its width / height. Call it in `Frame`, on the render thread, never in the tap handler. It tests the pose of the last drawn frame, so call it after the first one.
+- `Pick(x, y, aspect)`: x and y from 0 to 1 from the top left corner of the 3D area, aspect = its width / height. Call it in `Frame`, on the render thread, never in the tap handler. Read `World.Stats` in `Frame` too: it needs the canvas' GPU context to be current. It tests the pose of the last drawn frame, so call it after the first one.
 - `WorldHit3D`: `Index`, `Triangle`, `Point` (world), `UV` (top left origin), `Distance` from the near plane. Null = nothing hit. UI changes from `Frame` go to the UI thread.
 - Picking works on exact triangles on the CPU, on demand, without reading the GPU back. It respects visibility, view distance and distant LODs. It skips blended, cutout and billboard materials and custom vertex shaders. Do not call it every frame for hover on heavy models without measuring.
 - World3D has no outline call for the selected part: use `SetTint`, restore with `Vector4.One`. Keep a list beside the 3D view so selection also works from the keyboard and a screen reader.
@@ -1009,3 +1009,8 @@ For native Off in Rust, set both `target_ms = None` and `scale = 1.0`. Clearing 
 - **Count spot lights in the 12.** The surface shader takes 12 lights in total, spot lights first, then point lights in the order given; the rest are left out and the console says so once ("World3D: 1 spot + 12 point lights asked, 12 drawn"). Read that line after every light you add. Let two lights that never matter together share a place (a rim light steps aside while a flash is on), and fade a shared place through zero when it moves from one subject to another.
 - **Fill light for a dark subject on a wet road:** put a small point light just above the ground, close to the subject's front. It lights the front from below and its reflection on the road reads as the subject's own lamp mirrored in the water. A light at chest height leaves a loose bright patch on the road instead.
 - **Volumetric fog over close cards** (drops on a lens, a window frame): these sit nearer than the fog's `Start`, so they stay clear. Check them again after changing it.
+
+
+## Parts Studio verification
+
+Private Parts Studio checks on lead3d/interaction only. WPF and Blazor interaction.9 include full local inspector. WinUI 3 and OpenTK interaction.9 have scripted checks. MAUI requires interaction.10 with Windows reattachment fix and combined drawnui-net-native Apple framework. Read World3DGl.Stats during Frame with current graphics context. Blazor needs Add3DEnableWorld=true and published importmap. Browser bridge decodes embedded PNG/JPEG. Static opaque GLB only for this importer. Missing normals generate flat faces. 32 MiB input and 128 MiB estimated decoded texture budgets are sample policy. See dev/PartsStudio/README.md for commands. Private versions are not public release guidance.
