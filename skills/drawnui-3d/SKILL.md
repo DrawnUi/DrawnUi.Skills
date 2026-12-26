@@ -859,6 +859,43 @@ Add3D Alpha frame preparation. GL and WebGL2 prepare frame-sized resources befor
 Register parent first. In Rust use `world.set_parent(child, Some(root))` or pass parent to `add`. Detach with `world.set_parent(child, None)`. Invalid edges return false. In C# call `world.SetParent(child, root)` during Build or on render thread and `world.SetParent(child, null)` to detach. Invalid indices, self-parenting and later parents throw ArgumentOutOfRangeException. Supply one transform per copy. Child retains its local matrix on attachment and detachment, so world pose may change. Parent visibility propagates to descendants. Hierarchy changes reset object motion history. Isles uses first hull panel as parent. Empty groups remain Rust-only. Rebuild matching bridge with `dui_world_parent_v1`.
 
 
+### Static GLB and picking in World3D (in development, not in 11.0.1-pre10)
+
+Checked so far: .NET on WPF, Windows x64, OpenGL, with one camera model. Other platforms need a native library that carries the new calls. Released packages do not have this API: there, World3D takes mesh data, and `FromGltf` / `HitTest` belong to SkiaModel3D and SkiaScene3D.
+
+C#, a model in the world and a tap that selects a part:
+
+```csharp
+ImportedModel3D model = null!;
+(float X, float Y, float Aspect)? tap = null; // set by the pointer handler, then update the canvas
+int selected = -1;
+
+view.Build = w => { model = w.ImportGlb(bytes); selected = -1; }; // runs again for every new GPU context
+view.Frame = (v, t) =>
+{
+    v.Transforms[model.Root] = Matrix4x4.CreateRotationY(angle); // moves the whole model
+    if (tap is { } p)
+    {
+        tap = null;
+        var hit = v.World!.Pick(p.X, p.Y, p.Aspect);
+        if (selected >= 0) v.World.SetTint(selected, Vector4.One);
+        selected = hit?.Index ?? -1;
+        if (selected >= 0) v.World.SetTint(selected, new Vector4(1.8f, 1.4f, .6f, 1));
+    }
+};
+```
+
+- `ImportGlb` belongs in `Build`. `model.Parts` holds `Index`, `Name`, `Material` (null for a transform group) and `Local`; `model.Warnings` lists what was left out or simplified. Bytes that cannot be imported throw `InvalidDataException` with the reason.
+- `Index` is the slot in `Transforms`, and the one `SetTint` and `SetVisible` take. A mesh with several materials gives one part per material, all with the name of their node: tell parts apart by `Index`, show `Material` to the user.
+- SkiaWorld3D fills the start pose by itself. With World3DGl directly, call `InitializeTransforms(pose)` once after everything is added. Move an imported part from its `Local`, not from identity.
+- `Pick(x, y, aspect)`: x and y from 0 to 1 from the top left corner of the 3D area, aspect = its width / height. Call it in `Frame`, on the render thread, never in the tap handler. It tests the pose of the last drawn frame, so call it after the first one.
+- `WorldHit3D`: `Index`, `Triangle`, `Point` (world), `UV` (top left origin), `Distance` from the near plane. Null = nothing hit. UI changes from `Frame` go to the UI thread.
+- Picking works on exact triangles on the CPU, on demand, without reading the GPU back. It respects visibility, view distance and distant LODs. It skips blended, cutout and billboard materials and custom vertex shaders. Do not call it every frame for hover on heavy models without measuring.
+- World3D has no outline call for the selected part: use `SetTint`, restore with `Vector4.One`. Keep a list beside the 3D view so selection also works from the keyboard and a screen reader.
+- Import takes a self-contained GLB with opaque triangles and one UV set. Skins, animations, morphs, blended or cutout materials and other required extensions are refused with a message. Models with animations go to SkiaModel3D or SkiaScene3D. Imported data lives as long as the world: hide a model with `SetVisible(model.Root, false)`.
+
+Rust: `let model = world.import_glb(&bytes)?;` gives `root`, `parts` (`node`, `name`, `material`, `local`) and `warnings`; the start pose is already set on the nodes. `world.pick(x, y, aspect)` returns `Option<WorldHit3D>` with `node`, `triangle`, `point`, `uv`, `distance`.
+
 ### Adaptive target
 
 World3D adaptive resolution (add3d-alpha, matching bridge export `dui_world_adaptive_v1`). Auto targets 0.5 × host refresh across adaptive presets. 60/90/120 Hz give 30/45/60 FPS. Target guides internal 3D scaling without capping presentation. Keep app scale limits and fixed modes separate. Browser uses measured animation callbacks, so reported rate may differ from panel maximum. Unknown refresh defaults to 60 Hz. Rust `Resolution::auto_target_fps(hz)` gives target. Use `world.set_quality(Quality3D::default())` once for automatic quality, `Quality3D::Full` for fixed. Native iOS including iPad defaults to mobile, Mac Catalyst to desktop. C# hosted controls opt in with `view.AdaptiveResolution = true`, optional `view.DisplayRefreshHz` override (null restores host detection, WPF reads primary display at startup), `MinimumScale` / `MaximumScale` default 0.55 / 1. Read `CurrentScale` for diagnostics. Direct C# rendering calls `world.SampleResolution(refreshHz, frameMilliseconds, minimum, maximum)` once per rendered frame and multiplies both render dimensions by returned scale once. Pass 0 ms to reset to maximum. Bounds satisfy 0.25 ≤ minimum ≤ maximum ≤ 1. Avoid double scaling or sampling during shader preparation.
