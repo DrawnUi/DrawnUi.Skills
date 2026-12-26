@@ -570,7 +570,7 @@ studio.set_strip(0, Some(softbox))?;
 world.set_local_environment(Some(studio));
 ```
 
-Pass positive half sizes, inward fade no larger than smallest half size, linear RGB and perpendicular half-axis vectors. Use `studio.set_strip(0, None)?` and reapply updated studio to remove strip. Use `world.set_local_environment(None)` to restore original program. These analytic reflections do not light diffuse surfaces, trace occlusion or capture moving objects. Custom fragments supply their own lighting. Coast uses shared SkSL profiles with curved track coordinates. The zone draws on OpenGL and WebGL2 (Windows, Linux, browser), in Rust and in .NET (`World3DGl.SetLocalEnvironment`). Vulkan and Metal (Android, iPhone, Mac Catalyst) draw the scene without it and log nothing.
+Pass positive half sizes, inward fade no larger than smallest half size, linear RGB and perpendicular half-axis vectors. Use `studio.set_strip(0, None)?` and reapply updated studio to remove strip. Use `world.set_local_environment(None)` to restore original program. These analytic reflections do not light diffuse surfaces, trace occlusion or capture moving objects. Custom fragments supply their own lighting. Coast uses shared SkSL profiles with curved track coordinates. Also in .NET (`World3DGl.SetLocalEnvironment`). Seen running on OpenGL and WebGL2; Vulkan and Metal take the setting per code, not checked on a device yet.
 
 ## Dynamic reflection probes (Rust World3D, development branch)
 
