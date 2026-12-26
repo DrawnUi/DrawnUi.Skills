@@ -796,7 +796,7 @@ Measured on a Mali-G57 phone (Vulkan), a night street with 3 starts each: the fi
 
 Check first actual composed frame before dismissing splash. Shader progress covers World3D programs only. Textures, buffers, driver work on first draw, Skia compositing and later material or effect changes can still cost time. Parallel extension permits deferred status checks, with up to 4 successful finalizations per paint. Without it each paint can block on 1 link. Keep completed programs in same renderer and context. For Vulkan see Android section below. See ChristmasBlazor for C# integration.
 
-### Changing weather, time of day or quality during play (in development, not released)
+### Changing weather, time of day or quality during play (.NET preview 11.0.1-pre10, Rust in development)
 
 A new look of a running World3D scene (rain, night, another quality level) needs programs the scene has not drawn with yet. Prepare it first, then switch:
 
@@ -848,7 +848,7 @@ Errors in SkiaWorld3D (.NET, next release). Mistakes in app code throw and say w
 
 A new GPU context means a new world, on every platform: `Build` runs again, so keep game state outside of `Build`. States from `PrepareState` belong to the old world, `IsStateReady` answers true for them and the app makes its change as usual.
 
-Android without Vulkan (in development, not released). SkiaWorld3D draws on the OpenGL ES canvas a device without working Vulkan gets, also with `UseVulkan = false`, and when Vulkan fails while the app runs. The choice is automatic. It needs an accelerated canvas; on a software one it logs once and `WarmUpAsync` ends with PlatformNotSupportedException. Tested on one phone.
+Android without Vulkan (.NET preview 11.0.1-pre10). SkiaWorld3D draws on the OpenGL ES canvas a device without working Vulkan gets, also with `UseVulkan = false`, and when Vulkan fails while the app runs. The choice is automatic. It needs an accelerated canvas; on a software one it logs once and `WarmUpAsync` ends with PlatformNotSupportedException. Tested on one phone.
 
 DrawnUi.Net.World3D.Metal on add3d-alpha supports direct offscreen World3D on net10.0/osx-arm64. Host owns Metal device, queue and presentation. Pack with Add3DWorldOsxArm64 pointing to matching dylib. Keep separate from OpenTK add-on due to duplicate shared types. No SkiaWorld3D control or Model/Scene renderer in this package. See dev/World3D-native.md. Mac agent verified isolated M1 package consumer rendered with MSAA on and off and loaded packaged native binary. No public release.
 
