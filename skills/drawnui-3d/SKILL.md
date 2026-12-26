@@ -11,7 +11,7 @@ tags: [drawnui, 3d, gltf, dotnet, react, rust]
 
 Use `world.set_disabled_features(WorldFeatures3D::PROBES | WorldFeatures3D::BLOOM)` or `view.DisabledFeatures = WorldFeatures3D.Probes | WorldFeatures3D.Bloom;` on SkiaWorld3D or direct World3DGl (render thread). Set before warm-up. ALL/All disables listed additions only. NONE/None restores authored settings. Match bridge export `dui_world_disabled_features_v1`. SSR owns selective planar composition. Exclude `SEA_MIRROR` / `SeaMirror` during occlusion. Keeps configured mirror target resident, skips capture and sampling. Set `mirror_y` / `MirrorY`, mark opaque subjects via `reflected` / `SetReflected`, check `reflection_batches` / `MirrorBatches`. Historical 262143 preserves mirror. All 524287 includes it. Shadows, camera blur, MSAA, resolution, app simulation and custom shaders stay independent. SMAA bit is preview-only. See WORLD3D.md or dev/World3D-native.md for full list.
 
-Works with: DrawnUI for Rust 1.8.4 with `drawnui-add3d` 1.0.1, DrawnUI for .NET 1.11.0.8 (`DrawnUi.*.Add3d`), DrawnUi.React 1.4.2 with `drawnui-react-add3d` 1.0.2.
+Works with: DrawnUI for Rust 1.8.4 with `drawnui-add3d` 1.0.1, DrawnUI for .NET 1.11.0.8 (`DrawnUi.*.Add3d`), DrawnUi.React 1.4.2 with `drawnui-react-add3d` 1.0.2. SkSL shader slots: .NET 11.0.1-pre10, then the next 3D releases for Rust and React.
 
 The 3D add-on draws real 3D (depth buffer, textures, a light, skeletal animation) through the GPU
 context Skia already uses, into a texture the control then shows like an image. Everything around it
