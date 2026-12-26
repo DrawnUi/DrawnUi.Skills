@@ -861,7 +861,7 @@ Register parent first. In Rust use `world.set_parent(child, Some(root))` or pass
 
 ### Static GLB and picking in World3D (in development, not in 11.0.1-pre10)
 
-Checked so far: .NET on WPF, Windows x64, OpenGL, with one camera model. Other platforms need a native library that carries the new calls. Released packages do not have this API: there, World3D takes mesh data, and `FromGltf` / `HitTest` belong to SkiaModel3D and SkiaScene3D.
+Checked so far: .NET 11 on WPF (Windows x64, OpenGL) and on Blazor WebAssembly (Chrome, WebGL2, mouse and emulated touch), with a camera model and a textured vase. Other platforms need a native library that carries the new calls. Released packages do not have this API: there, World3D takes mesh data, and `FromGltf` / `HitTest` belong to SkiaModel3D and SkiaScene3D.
 
 C#, a model in the world and a tap that selects a part:
 
@@ -894,7 +894,7 @@ view.Frame = (v, t) =>
 - `WorldHit3D`: `Index`, `Triangle`, `Point` (world), `UV` (top left origin), `Distance` from the near plane. Null = nothing hit. UI changes from `Frame` go to the UI thread.
 - Picking works on exact triangles on the CPU, on demand, without reading the GPU back. It respects visibility, view distance and distant LODs. It skips blended, cutout and billboard materials and custom vertex shaders. Do not call it every frame for hover on heavy models without measuring.
 - World3D has no outline call for the selected part: use `SetTint`, restore with `Vector4.One`. Keep a list beside the 3D view so selection also works from the keyboard and a screen reader.
-- Import takes a self-contained GLB with opaque triangles and one UV set. Skins, animations, morphs, blended or cutout materials and other required extensions are refused with a message. Models with animations go to SkiaModel3D or SkiaScene3D. Imported data lives as long as the world: hide a model with `SetVisible(model.Root, false)`.
+- Import takes a self-contained GLB with opaque triangles and one UV set. A mesh without normals gets flat faces and a warning. Textures: PNG and JPEG on every platform; in .NET browser apps WebP is not read by this import, so convert WebP textures for the web. Skins, animations, morphs, blended or cutout materials and other required extensions are refused with a message. Models with animations go to SkiaModel3D or SkiaScene3D. Imported data lives as long as the world: hide a model with `SetVisible(model.Root, false)`.
 
 Rust: `let model = world.import_glb(&bytes)?;` gives `root`, `parts` (`node`, `name`, `material`, `local`) and `warnings`; the start pose is already set on the nodes. `world.import_glb_copies(&bytes, 2)?` returns a `Vec` with one model per copy. `world.pick(x, y, aspect)` returns `Option<WorldHit3D>` with `node`, `triangle`, `point`, `uv`, `distance`.
 
@@ -1009,3 +1009,7 @@ For native Off in Rust, set both `target_ms = None` and `scale = 1.0`. Clearing 
 - **Count spot lights in the 12.** The surface shader takes 12 lights in total, spot lights first, then point lights in the order given; the rest are left out and the console says so once ("World3D: 1 spot + 12 point lights asked, 12 drawn"). Read that line after every light you add. Let two lights that never matter together share a place (a rim light steps aside while a flash is on), and fade a shared place through zero when it moves from one subject to another.
 - **Fill light for a dark subject on a wet road:** put a small point light just above the ground, close to the subject's front. It lights the front from below and its reflection on the road reads as the subject's own lamp mirrored in the water. A light at chest height leaves a loose bright patch on the road instead.
 - **Volumetric fog over close cards** (drops on a lens, a window frame): these sit nearer than the fog's `Start`, so they stay clear. Check them again after changing it.
+
+## Private interaction builds • PartsStudio-Dual.zip
+
+Local lead3d/interaction only. WPF interaction.6 (Windows x64) and Blazor interaction.7 (.NET 11 Chrome) run dev/PartsStudio. Use Add3DEnableWorld=true and published importmap on Blazor. Avoid browser .6 archive for GLB, it lacks Rust-only PNG/JPEG path. Static opaque GLB only. Missing normals generate flat faces. Bounds inspection and 32 MiB file budget are sample policy. WinUI, MAUI, OpenTK and standalone Web package checks alone do not establish runtime parity.
