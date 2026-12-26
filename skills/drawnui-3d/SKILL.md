@@ -806,9 +806,9 @@ A new look of a running World3D scene (rain, night, another quality level) needs
 - The change may set visibility, lights, fog, effects, material values and uniforms, SMAA, MSAA. Add objects, maps and particles before the call: in .NET they throw inside it.
 - Settings of the `SkiaWorld3D` control (`DisabledFeatures`, `Smaa` and others): set them on `world` inside the change, and on the control when the state is ready.
 - For a fade prepare its middle and its end, one state per frame.
-- Android (Vulkan) prepares in the background. Other platforms answer "ready" at once and prepare nothing, so the same code runs everywhere.
+- Vulkan, Metal, and OpenGL / WebGL2 with parallel shader compile (most drivers and browsers) prepare in the background. OpenGL without it makes one program per frame on the render thread, and a large one can hold a frame: prepare known looks behind a loading screen. Same code on every platform.
 
-`SpecializedShaders` (.NET, `SkiaWorld3D` and `World3DGl`) / `specialized_shaders` (Rust), off by default: on Android a worker makes a smaller shader per material during play; same picture, a little less GPU time per frame. Other platforms ignore it.
+`SpecializedShaders` (.NET, `SkiaWorld3D` and `World3DGl`) / `specialized_shaders` (Rust), off by default: World3D makes a smaller shader per material during play, in the background on the same platforms as above; same picture, a little less GPU time per frame.
 
 ## World3D Windows host coverage (development, 2026-12-20)
 
@@ -846,7 +846,7 @@ MAUI Apple NuGet on add3d-alpha includes GLSL translator for Model/Scene. World3
 
 Errors in SkiaWorld3D (.NET, next release). Mistakes in app code throw and say what is wrong: Build or Frame callback, empty scene, camera (finite, FovDeg above 0 and below 180, Near above 0, Far above Near, never straight up or down), a transform that is not a finite number. When the user's device cannot draw it (driver, GPU memory, a shader that does not build), one line goes to Super.Log, the 3D area stays empty, `World` is null and the rest of the canvas keeps drawing; the world is built again when the canvas gets a new GPU context. Put a 2D picture under the control if the page needs one there. WarmUpAsync reports the failure through its task. World3DGl used directly throws in both cases. A failing frame in a world with SetMaterialHooks throws too: check the hook source first.
 
-Android Vulkan fallback on add3d-alpha. World3D requires Vulkan. If DrawnView switches to GL after failure, World3D skips drawing, logs once and rejects new WarmUpAsync requests with PlatformNotSupportedException. Provide 2D fallback. No automatic recovery of World3D on GL.
+Android without Vulkan (in development, not released). SkiaWorld3D draws on the OpenGL ES canvas a device without working Vulkan gets, also with `UseVulkan = false`, and when Vulkan fails while the app runs. The app does nothing for it. The world belongs to its canvas, so after such a switch it is made again and `Build` runs again: keep game state outside of `Build`. It needs an accelerated canvas; on a software one it logs once and `WarmUpAsync` ends with PlatformNotSupportedException. Tested on one phone.
 
 DrawnUi.Net.World3D.Metal on add3d-alpha supports direct offscreen World3D on net10.0/osx-arm64. Host owns Metal device, queue and presentation. Pack with Add3DWorldOsxArm64 pointing to matching dylib. Keep separate from OpenTK add-on due to duplicate shared types. No SkiaWorld3D control or Model/Scene renderer in this package. See dev/World3D-native.md. Mac agent verified isolated M1 package consumer rendered with MSAA on and off and loaded packaged native binary. No public release.
 
@@ -862,6 +862,8 @@ Register parent first. In Rust use `world.set_parent(child, Some(root))` or pass
 World3D adaptive resolution (add3d-alpha, matching bridge export `dui_world_adaptive_v1`). Auto targets 0.5 × host refresh across adaptive presets. 60/90/120 Hz give 30/45/60 FPS. Target guides internal 3D scaling without capping presentation. Keep app scale limits and fixed modes separate. Browser uses measured animation callbacks, so reported rate may differ from panel maximum. Unknown refresh defaults to 60 Hz. Rust `Resolution::auto_target_fps(hz)` gives target. Use `world.set_quality(Quality3D::default())` once for automatic quality, `Quality3D::Full` for fixed. Native iOS including iPad defaults to mobile, Mac Catalyst to desktop. C# hosted controls opt in with `view.AdaptiveResolution = true`, optional `view.DisplayRefreshHz` override (null restores host detection, WPF reads primary display at startup), `MinimumScale` / `MaximumScale` default 0.55 / 1. Read `CurrentScale` for diagnostics. Direct C# rendering calls `world.SampleResolution(refreshHz, frameMilliseconds, minimum, maximum)` once per rendered frame and multiplies both render dimensions by returned scale once. Pass 0 ms to reset to maximum. Bounds satisfy 0.25 ≤ minimum ≤ maximum ≤ 1. Avoid double scaling or sampling during shader preparation.
 
 ### World3D sample count
+
+Edge smoothing defaults of SkiaWorld3D: `Msaa` on, `Smaa` off (`bool?`, null means off). Both can be on together.
 
 Local Alpha source after pre3. Use matching native bridge. Earlier bridges treat 2 as legacy on and may allocate 4×. Keep resolution controls independent.
 
