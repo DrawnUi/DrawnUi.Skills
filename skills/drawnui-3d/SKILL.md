@@ -7,6 +7,20 @@ tags: [drawnui, 3d, gltf, dotnet, react, rust]
 
 # DrawnUI 3D
 
+## World3D: import a GLB and pick its parts (in development, not in 11.0.1-pre10)
+
+Check that the APIs exist in your version first. `SkiaModel3D` and `SkiaScene3D` have their own loading, `Tapped3D` and `HitTest`; this section is only for `SkiaWorld3D` / `World3D`.
+
+- C#, inside `SkiaWorld3D.Build`: `var model = w.ImportGlb(bytes);` gives `model.Root`, `model.Parts` (`Index`, `Name`, `Material`, `Local`) and `model.Warnings`. Rust: `let model = world.import_glb(&bytes)?;` gives `root`, `parts` (`node`, `name`, `material`, `local`) and `warnings`.
+- `Transforms[model.Root]` moves the whole model. A part with `Material == null` is a group. An object with several materials gives one part per material, all with the object's name, so show `Material` in lists and match by `Index`, never by name.
+- `Build` runs again after a graphics context is recreated: store the new model each time and clear selection state.
+- Pick: C# `w.Pick(x, y, width / height)` returns `WorldHit3D?` (`Index`, `Triangle`, `Point`, `UV`, `Distance`), Rust `world.pick(x, y, aspect)` returns `Option<WorldHit3D>` (`node`, `triangle`, `point`, `uv`, `distance`). x and y are 0..1 from the top left. Null / `None` means empty space.
+- Call `Pick` on the render thread after a first rendered frame: the pointer handler stores the position and calls `Update()`, `SkiaWorld3D.Frame` picks. It uses the last submitted pose. Pick on demand (a click), not on every frame: it walks triangles on the CPU.
+- Picking skips blended, alpha-tested, billboard and custom-vertex materials, so a click goes through glass to the solid part behind it. It uses the detail level that is drawn.
+- Show the selection with `SetTint(index, rgba)`; restore with `Vector4.One`. `SetSelectionOutline` belongs to `SkiaScene3D`.
+- Import accepts self-contained static GLB, opaque triangles, one UV set. Skins, animations, morph targets, blend or mask materials and unknown required extensions are refused with a message (C# `InvalidDataException`) and nothing is added. Geometry and images are shared inside one import. The model lives as long as its world.
+- Code that calls `World3DGl.Render` directly: `w.InitializeTransforms(pose)` once after everything is added. `SkiaWorld3D` does it.
+
 ## World3D effect switches (local Alpha)
 
 Use `world.set_disabled_features(WorldFeatures3D::PROBES | WorldFeatures3D::BLOOM)` or `view.DisabledFeatures = WorldFeatures3D.Probes | WorldFeatures3D.Bloom;` on SkiaWorld3D or direct World3DGl (render thread). Set before warm-up. ALL/All disables listed additions only. NONE/None restores authored settings. Match bridge export `dui_world_disabled_features_v1`. SSR owns selective planar composition. Exclude `SEA_MIRROR` / `SeaMirror` during occlusion. Keeps configured mirror target resident, skips capture and sampling. Set `mirror_y` / `MirrorY`, mark opaque subjects via `reflected` / `SetReflected`, check `reflection_batches` / `MirrorBatches`. Historical 262143 preserves mirror. All 524287 includes it. Shadows, camera blur, MSAA, resolution, app simulation and custom shaders stay independent. SMAA bit is preview-only. See WORLD3D.md or dev/World3D-native.md for full list.
