@@ -264,6 +264,9 @@ Vulkan and to MSL on Metal. For the translator to take it, the text must:
 - read images only through `uniform shader name;` with `name.eval(point)`;
 - follow the portable rules at the end of this section.
 
+Available in: .NET preview 11.0.1-pre10; DrawnUI for Rust and React (`GlowShader`... props, as .NET) with their next 3D
+releases (in the repositories now).
+
 | Slot | What its result does | Rust (build / set) | .NET |
 |---|---|---|---|
 | glow | added on top, unlit (emissive) | `.glow_shader(sksl)` / `set_glow_shader(Some(..))` | `GlowShader` |
@@ -279,7 +282,8 @@ Vulkan and to MSL on Metal. For the translator to take it, the text must:
   `.shader_size(w, h)`, .NET `ShaderWidth` / `ShaderHeight`), `iOffset` = 0, `iTime`, `iMouse` (a press or drag on the
   surface, in the same units; per object in a scene). Write `(fragCoord - iOffset) / iResolution` and the same text works
   in 2D and 3D.
-- 3D-only inputs, declared like any uniform: `uniform float3 iPosition;` (the surface point), `iNormal` (facing the
+- 3D-only inputs, declared like any uniform: `uniform float3 iPosition;` (the surface point, the model fitted to about
+  -1..1, z up; in a movement slot the vertex in the model's own units, y up), `iNormal` (facing the
   viewer), `iViewDirection` (toward the viewer), `uniform int iMaterialIndex;` (-1 = none), and
   `uniform shader iMaterialImage;` + `iMaterialImageResolution` (the material's own texture, so a color slot can tint it
   instead of replacing it).
