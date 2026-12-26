@@ -289,7 +289,7 @@ bindgen fails with `'cassert' file not found`.
 Redistributable cannot start it ("VCRUNTIME140.dll was not found"). Ship the three files next to
 the exe (Microsoft allows this app-local copy; take them from Visual Studio's
 `VC\Redist\MSVC\<version>\x64` or `arm64\Microsoft.VC*.CRT`), or have the installer add the
-Redistributable. The starter template's `build.rs` copies them next to the exe. A static runtime
+Redistributable. Copy them in your `build.rs` next to the exe (drawnui 1.8.15's starter template copies only the assets and the icon). A static runtime
 (`+crt-static`) does not link with the prebuilt Skia. The rest of the C runtime (UCRT) is part of
 Windows 10 and 11.
 
