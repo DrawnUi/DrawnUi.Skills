@@ -1009,7 +1009,3 @@ For native Off in Rust, set both `target_ms = None` and `scale = 1.0`. Clearing 
 - **Count spot lights in the 12.** The surface shader takes 12 lights in total, spot lights first, then point lights in the order given; the rest are left out and the console says so once ("World3D: 1 spot + 12 point lights asked, 12 drawn"). Read that line after every light you add. Let two lights that never matter together share a place (a rim light steps aside while a flash is on), and fade a shared place through zero when it moves from one subject to another.
 - **Fill light for a dark subject on a wet road:** put a small point light just above the ground, close to the subject's front. It lights the front from below and its reflection on the road reads as the subject's own lamp mirrored in the water. A light at chest height leaves a loose bright patch on the road instead.
 - **Volumetric fog over close cards** (drops on a lens, a window frame): these sit nearer than the fog's `Start`, so they stay clear. Check them again after changing it.
-
-## Private interaction builds • PartsStudio-Dual.zip
-
-Local lead3d/interaction only. WPF interaction.6 (Windows x64) and Blazor interaction.7 (.NET 11 Chrome) run dev/PartsStudio. Use Add3DEnableWorld=true and published importmap on Blazor. Avoid browser .6 archive for GLB, it lacks Rust-only PNG/JPEG path. Static opaque GLB only. Missing normals generate flat faces. Bounds inspection and 32 MiB file budget are sample policy. WinUI, MAUI, OpenTK and standalone Web package checks alone do not establish runtime parity.
