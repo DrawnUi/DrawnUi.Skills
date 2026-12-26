@@ -548,7 +548,7 @@ GL/WebGL2 on SkiaModel3D and SkiaScene3D. Use shared SkSL. PostChain3D::new vali
 
 ## C# post-processing · local add3d-daylight
 
-SharedAdd3d implements PostChain3D for SkiaModel3D and SkiaScene3D through PostChain property. Set null to disable. Example with 2 passes uses new PostChain3D(new PostPass3D("mask", maskSksl, 2), new PostPass3D("finish", finishSksl, Input: "mask")). Use SetShaderUniform(name, values) and iResolution. DepthOfField property takes new DepthOfField(focusDistance, focusRange, aperture, maxBlur). Windows OpenTK GPU tests exercise actual depth, focus, named inputs, resampling and intermediate reuse. GL/WebGL2 path only. No published package or Vulkan/Metal claim. Regenerate post templates with dev/sync-add3d-post.ps1 -Rust <matching Rust checkout>. Both templates come from Rust working tree. Shared C# tests in src/OpenTk/Tests/DrawnUi.OpenTk.Add3d.Tests/PostChainTests.cs.
+SharedAdd3d implements PostChain3D for SkiaModel3D and SkiaScene3D through PostChain property. Set null to disable. Example with 2 passes uses new PostChain3D(new PostPass3D("mask", maskSksl, 2), new PostPass3D("finish", finishSksl, Input: "mask")). Use SetShaderUniform(name, values) and iResolution. DepthOfField property takes new DepthOfField(focusDistance, focusRange, aperture, maxBlur). Windows OpenTK GPU tests exercise actual depth, focus, named inputs, resampling and intermediate reuse. In .NET preview 11.0.1-pre10. PostChain and DepthOfField draw on OpenGL, WebGL2 and Metal. On Android with Vulkan, the default there, the scene draws without them and logs nothing: never build a look that depends on them for Android. Regenerate post templates with dev/sync-add3d-post.ps1 -Rust <matching Rust checkout>. Both templates come from Rust working tree. Shared C# tests in src/OpenTk/Tests/DrawnUi.OpenTk.Add3d.Tests/PostChainTests.cs.
 
 ## Rust World3D clear coat (development only)
 
@@ -570,7 +570,7 @@ studio.set_strip(0, Some(softbox))?;
 world.set_local_environment(Some(studio));
 ```
 
-Pass positive half sizes, inward fade no larger than smallest half size, linear RGB and perpendicular half-axis vectors. Use `studio.set_strip(0, None)?` and reapply updated studio to remove strip. Use `world.set_local_environment(None)` to restore original program. These analytic reflections do not light diffuse surfaces, trace occlusion or capture moving objects. Custom fragments supply their own lighting. Coast uses shared SkSL profiles with curved track coordinates. WebGL2 tested. Device Vulkan unverified.
+Pass positive half sizes, inward fade no larger than smallest half size, linear RGB and perpendicular half-axis vectors. Use `studio.set_strip(0, None)?` and reapply updated studio to remove strip. Use `world.set_local_environment(None)` to restore original program. These analytic reflections do not light diffuse surfaces, trace occlusion or capture moving objects. Custom fragments supply their own lighting. Coast uses shared SkSL profiles with curved track coordinates. The zone draws on OpenGL and WebGL2 (Windows, Linux, browser), in Rust and in .NET (`World3DGl.SetLocalEnvironment`). Vulkan and Metal (Android, iPhone, Mac Catalyst) draw the scene without it and log nothing.
 
 ## Dynamic reflection probes (Rust World3D, development branch)
 
