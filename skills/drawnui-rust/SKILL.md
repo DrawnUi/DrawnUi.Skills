@@ -61,7 +61,7 @@ points the download at a mirror (`file://` works, absolute paths only).
   another key: no archive, Skia is compiled from source (see "Skia from source" below).
 - A `file://` URL works too (an offline mirror of the release assets; absolute paths only).
 - `[patch]` sections only act in the top-level project: a dependency's patches never reach yours.
-  Android needs two patched crates until their fixes are upstream (see the Android section).
+  Android needs a patched winit until its fix is upstream (see the Android section).
 - SkMesh (`drawnui::skia::Mesh`, `MeshSpecification`, `Canvas::draw_mesh`): custom vertex /
   fragment SkSL drawn as triangles, in every app through drawnui-skia-safe.
 - On Linux, rustc 1.94.1 can crash while printing the warnings of some dependencies (a compiler
@@ -400,12 +400,10 @@ fn android_main(app: drawnui::AndroidApp) {
   and a thin `main.rs`; `cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o <jniLibs> rustc --lib
   --release --crate-type cdylib` builds the activity's library without a `cdylib` crate type in
   `Cargo.toml` (which would collide with the browser build's output names).
-- **android-activity 0.6.1 aborts on the first editor focus** in builds with debug assertions:
-  reading GameActivity's text state before it has one gives `slice::from_raw_parts` a null
-  pointer ("unsafe precondition(s) violated: slice::from_raw_parts requires the pointer to be
-  aligned and non-null"); release builds have the same undefined behavior silently. Until a
-  release carries the null check, use a patched android-activity (`[patch.crates-io]`; the
-  drawnui repository has the patch in `dev/android-activity-null-text`).
+- **android-activity 0.6.2 or newer.** 0.6.1 aborts on the first editor focus in builds with
+  debug assertions ("unsafe precondition(s) violated: slice::from_raw_parts requires the pointer
+  to be aligned and non-null"); 0.6.2 fixes it and adds `AndroidApp::window_insets`. `cargo
+  update -p android-activity` takes it; no patch needed.
 - **winit 0.30 on Android does not survive a relaunched activity.** Android destroys the activity
   and starts a new one in the same process for changes `configChanges` cannot take (navigation
   mode, wallpaper colors) and for those it leaves out. winit ignores `Destroy`, so
