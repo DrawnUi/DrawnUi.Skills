@@ -1009,8 +1009,3 @@ For native Off in Rust, set both `target_ms = None` and `scale = 1.0`. Clearing 
 - **Count spot lights in the 12.** The surface shader takes 12 lights in total, spot lights first, then point lights in the order given; the rest are left out and the console says so once ("World3D: 1 spot + 12 point lights asked, 12 drawn"). Read that line after every light you add. Let two lights that never matter together share a place (a rim light steps aside while a flash is on), and fade a shared place through zero when it moves from one subject to another.
 - **Fill light for a dark subject on a wet road:** put a small point light just above the ground, close to the subject's front. It lights the front from below and its reflection on the road reads as the subject's own lamp mirrored in the water. A light at chest height leaves a loose bright patch on the road instead.
 - **Volumetric fog over close cards** (drops on a lens, a window frame): these sit nearer than the fog's `Start`, so they stay clear. Check them again after changing it.
-
-
-## Parts Studio verification
-
-Private Parts Studio checks on lead3d/interaction only. WPF and Blazor interaction.9 include full local inspector. WinUI 3 and OpenTK interaction.9 have scripted checks. MAUI requires interaction.10 with Windows reattachment fix and combined drawnui-net-native Apple framework. Read World3DGl.Stats during Frame with current graphics context. Blazor needs Add3DEnableWorld=true and published importmap. Browser bridge decodes embedded PNG/JPEG. Static opaque GLB only for this importer. Missing normals generate flat faces. 32 MiB input and 128 MiB estimated decoded texture budgets are sample policy. See dev/PartsStudio/README.md for commands. Private versions are not public release guidance.
