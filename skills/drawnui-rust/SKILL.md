@@ -1356,6 +1356,9 @@ change (the user switches it in the system settings, or the system follows the t
 `cx.system_theme()` reads the last value, `None` before a host reported one or where the host
 cannot tell. Restyle the app in the handler (its colors, a theme flag in the state); without a
 handler nothing runs and nothing is redrawn.
+One card or a small screen: `.observe(...)` on its colors and texts, it runs after every state change.
+A whole app: rebuild the content under the same root. A recycled list: `cx.items_reset(list)` after
+the switch binds every row again and keeps the scroll offset.
 - Windows and macOS: from the window. Linux: where the desktop reports it (Wayland), not on X11.
 - Browser: `prefers-color-scheme`.
 - iOS and Android: not reported yet (`None`).

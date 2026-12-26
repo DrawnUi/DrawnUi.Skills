@@ -316,6 +316,11 @@ createRoot(document.getElementById("root")!).render(
   focus while the window is inactive, its caret hidden and still, and shows it again when the window comes back.
 - `Canvas.SystemTheme` ("Light" / "Dark") and `<Canvas SystemThemeChanged={(theme) => ...}>`: the system appearance,
   raised once at creation and once per change (a repeated value is not raised).
+- Theme or language switch at run time: a React context provider outside `<Canvas>` does not reach the components inside
+  it, so put the provider inside, or read the value outside and provide it again inside. Recycled rows are classes: let
+  `SetContent` read the shared palette / texts, then give the list new item objects,
+  `ItemsSource = items.map(i => ({ ...i }))`: visible, spare and later rows all follow and the scroll position stays.
+  `[...items]` keeps the visible rows bound as they are.
 - Designer actions (states the DrawnUI Designer can jump the app to): `designerAction("Levels/Level 3", fn)` (returns its
   remover; works outside React), `useDesignerAction(path, fn, deps?)`, `<DesignerAction Name="Dialogs/Options" onRun={fn} />`;
   `DesignerActions.Paths` / `Run(path)` / `Changed` for agents. Nothing runs without a designer attached.
