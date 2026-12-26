@@ -199,7 +199,7 @@ Nothing in the lib's overlay/popup/modal path subtracts system insets — `Shell
 
 Toast (`SkiaShell.ShowToast`) was fixed 2026-07-20 (device-verified) by padding the toast root — `Padding = new Thickness(0, 0, 0, Super.Screen.BottomInset)` — NOT a margin: padding keeps the background full-bleed to the screen edge (correct edge-to-edge look) and keeps the slide-in/out animation, which translates by `sender.Height`, correct. Same treatment is needed for any custom bottom-pinned overlay (`VerticalOptions=End` inside `ShellLayout`).
 
-Known unrelated bug nearby, still unfixed: `SkiaShell.OnLayoutInvalidated` sets `TopInsets = Super.Screen.BottomInset` (with a `//WTF is this???` comment) — should be `TopInset`.
+For the top edge read `Super.Screen.TopInset` directly, for the bottom edge `Super.Screen.BottomInset`; both follow rotation through `Super.InsetsChanged`.
 
 **WPF / OpenTK**: `SkiaShell` is a different class (`src/Net/DrawnUi/Controls/SkiaShell.cs`), a drawn `SkiaLayer` that drops into any canvas, with the MAUI verbs: `Routes` (`Dictionary<string, Func<ShellArguments, SkiaControl>>`), `GoToAsync(route)`, `GoBackAsync`, `PopToRootAsync`, `Tabs` + `SelectTabAsync`, `OpenPopupAsync`, `PushModalAsync`, `ShowToast`, events `Navigating` (`ShellNavigatingArgs.Cancel`) / `Navigated`. The page contract below is MAUI only.
 
