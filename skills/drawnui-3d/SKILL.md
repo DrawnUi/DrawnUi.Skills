@@ -99,7 +99,9 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - One white or gray sheet with straight alpha serves many effects: the emitter's color tints it, `additive` turns it into fire. Share one image between emitters.
 - Cost follows covered pixels, not particle count: small sizes near the camera, low alpha instead of more particles.
 - `depth_fade` / `DepthFade` softens the cut at the ground; it is close to free when screen reflections or object motion blur run, else it adds a depth copy of the whole picture. Keep it 0 on phones.
-- An emitter carries its particles along. For smoke left behind by a car, place emitters along the way and fade each through its state opacity.
+- Smoke, dust and exhaust of something that moves: `world_space: true` / `WorldSpace = true`. Particles stay where they were born, spread evenly along the way at any speed. Attach the emitter to the car (parent) and drive it with the state opacity: at 0 nothing new is born and what is in the air lives on.
+- Set the emitter's state every frame, also at opacity 0: it learns the speed from it, so a respawn leaves no line of smoke.
+- Smoke, steam and dust take the light of the scene with `lit: 1.` / `Lit = 1` (sky, sun, point and spot lights in reach) and `exposure` equal to the ground's. Flames and sparks keep 0. Particles do not read shadows: lower `lit` in a tunnel.
 
 ## World3D: KTX2 maps compressed on the GPU, models read ahead (local Alpha)
 
