@@ -85,6 +85,14 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - Add3D keeps a model's unpacked pictures in native memory on every platform, and views that ask for the same file at the same time share one read. Nothing to set in the app.
 - Do the same with big buffers of your own on iOS 27 with .NET 11 or NativeAOT (photos, textures, sound: several hundred MB together): keep them in native memory (`NativeMemory.Alloc`, `SKBitmap`, `SKData`) and copy only what you need into arrays. The garbage collector has little address space there, whatever memory the phone has free (dotnet/runtime#136569). Catch `OutOfMemoryException` on a large array as a sign of it.
 
+## World3D: color look for phones (local Alpha)
+
+- Rust `world.set_color_look(Some(ColorLook3D { exposure: 0.35, contrast: 1.15, saturation: 1.2, ..Default::default() }))?`, C# `world.SetColorLook(new ColorLook3D(.35f, 1.15f, 1.2f))`. Grades while materials draw, no pass over the picture.
+- Same numbers and same look as `PostProcessing3D`, so one set of values serves phone and desktop. It replaces the grading there and is never applied twice.
+- Set the default look before warm-up when the real one comes later (time of day, a menu): numbers then change without new shaders.
+- Color table: a 256 x 16 PNG strip, red across a tile, green down, blue from tile to tile. 1024 x 32 costs more to read.
+- C#: mirror-like surfaces take the sky through `SetSurface(index, reflection: 1)`; `reflection` of `Add` is for screen reflections only.
+
 ## World3D: picture particles (local Alpha)
 
 - Smoke, flames, dust, debris: Rust `ParticleSystem3D { sheet: Some(ParticleSheet3D { rotation: PI, spin: 0.7, fade: [0.05, 0.6], ..ParticleSheet3D::new(image, 4, 4) }), .. }`, C# `Sheet = new ParticleSheet3D(world.AddPicture(png), 4, 4) { Rotation = 180, Spin = 40, FadeOut = .6f }`.
