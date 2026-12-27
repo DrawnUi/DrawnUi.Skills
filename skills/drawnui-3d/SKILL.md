@@ -9,7 +9,7 @@ tags: [drawnui, 3d, gltf, dotnet, react, rust]
 
 ## World3D effect switches (local Alpha)
 
-Use `world.set_disabled_features(WorldFeatures3D::PROBES | WorldFeatures3D::BLOOM)` or `view.DisabledFeatures = WorldFeatures3D.Probes | WorldFeatures3D.Bloom;` on SkiaWorld3D or direct World3DGl (render thread). Set before warm-up. ALL/All disables listed additions only. NONE/None restores authored settings. Match bridge export `dui_world_disabled_features_v1`. SSR owns selective planar composition. Exclude `SEA_MIRROR` / `SeaMirror` during occlusion. Keeps configured mirror target resident, skips capture and sampling. Set `mirror_y` / `MirrorY`, mark opaque subjects via `reflected` / `SetReflected`, check `reflection_batches` / `MirrorBatches`. Historical 262143 preserves mirror. 524287 includes it. 1048575 includes ambient occlusion. All is 2097151. Shadows, camera blur, MSAA, resolution, app simulation and custom shaders stay independent. SMAA bit is preview-only. See WORLD3D.md or dev/World3D-native.md for full list.
+Use `world.set_disabled_features(WorldFeatures3D::PROBES | WorldFeatures3D::BLOOM)` or `view.DisabledFeatures = WorldFeatures3D.Probes | WorldFeatures3D.Bloom;` on SkiaWorld3D or direct World3DGl (render thread). Set before warm-up. ALL/All disables listed additions only. NONE/None restores authored settings. Match bridge export `dui_world_disabled_features_v1`. SSR owns selective planar composition. Exclude `SEA_MIRROR` / `SeaMirror` during occlusion. Keeps configured mirror target resident, skips capture and sampling. Set `mirror_y` / `MirrorY`, mark opaque subjects via `reflected` / `SetReflected`, check `reflection_batches` / `MirrorBatches`. Historical 262143 preserves mirror. 524287 includes it. 1048575 includes ambient occlusion. 2097151 includes the HDR frame. All is 4194303. Shadows, camera blur, MSAA, resolution, app simulation and custom shaders stay independent. SMAA bit is preview-only. See WORLD3D.md or dev/World3D-native.md for full list.
 
 Works with: DrawnUI for Rust 1.8.4 with `drawnui-add3d` 1.0.1, DrawnUI for .NET 1.11.0.8 (`DrawnUi.*.Add3d`), DrawnUi.React 1.4.2 with `drawnui-react-add3d` 1.0.2. SkSL shader slots: .NET 11.0.1-pre10, then the next 3D releases for Rust and React.
 
@@ -115,6 +115,13 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - The brightness of a lamp is its `emissive` color (Rust) or the strength of `SetEmissive` (C#): 10 to 30 for lamps and headlights, 1 to 2 for a lit sign.
 - Tune exposure, balance and bloom with HDR on: they work on light there. A scene without any effect looks the same with and without it.
 - For desktop High and Ultra (OpenGL, WebGL2). Set it before warm-up; switch with `HDR` / `Hdr`.
+
+## World3D: sharp near and far shadows (local Alpha)
+
+- Rust `world.near_shadows = [13., 50.]`, C# `world.SetNearShadows(13, 50)`, on top of the shadow map the world has (`shadow`, `SetLighting`), which stays the far one. The numbers are widths in world units; each about four times the one before, the nearest as wide as what stands in front of the camera.
+- They follow the camera by themselves and do not crawl. Keep placing the far map ahead of the car as before, with the camera inside it.
+- One extra map is often enough: `[20., 0.]` in a far map of 80. Use two when the far map is 150 wide or more.
+- For desktop High and Ultra (OpenGL, WebGL2); phones keep the one map. Set it before warm-up; switch with `NEAR_SHADOWS` / `NearShadows`.
 
 ## World3D: projected marks, decals on surfaces (local Alpha)
 
