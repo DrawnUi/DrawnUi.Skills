@@ -85,6 +85,14 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - Add3D keeps a model's unpacked pictures in native memory on every platform, and views that ask for the same file at the same time share one read. Nothing to set in the app.
 - Do the same with big buffers of your own on iOS 27 with .NET 11 or NativeAOT (photos, textures, sound: several hundred MB together): keep them in native memory (`NativeMemory.Alloc`, `SKBitmap`, `SKData`) and copy only what you need into arrays. The garbage collector has little address space there, whatever memory the phone has free (dotnet/runtime#136569). Catch `OutOfMemoryException` on a large array as a sign of it.
 
+## World3D: picture particles (local Alpha)
+
+- Smoke, flames, dust, debris: Rust `ParticleSystem3D { sheet: Some(ParticleSheet3D { rotation: PI, spin: 0.7, fade: [0.05, 0.6], ..ParticleSheet3D::new(image, 4, 4) }), .. }`, C# `Sheet = new ParticleSheet3D(world.AddPicture(png), 4, 4) { Rotation = 180, Spin = 40, FadeOut = .6f }`.
+- One white or gray sheet with straight alpha serves many effects: the emitter's color tints it, `additive` turns it into fire. Share one image between emitters.
+- Cost follows covered pixels, not particle count: small sizes near the camera, low alpha instead of more particles.
+- `depth_fade` / `DepthFade` softens the cut at the ground; it is close to free when screen reflections or object motion blur run, else it adds a depth copy of the whole picture. Keep it 0 on phones.
+- An emitter carries its particles along. For smoke left behind by a car, place emitters along the way and fade each through its state opacity.
+
 ## World3D: KTX2 maps compressed on the GPU, models read ahead (local Alpha)
 
 - With Cargo feature `ktx2` (Rust) or the package `DrawnUi.Add3d.Ktx2` (.NET), World3D keeps KTX2 / Basis pictures compressed on the GPU (ASTC, BC7, BC1 / BC3, ETC2: what the device reads) with the mipmaps of the file: a quarter to an eighth of the memory of RGBA. Works for every map, normal maps included, from a GLB (`KHR_texture_basisu`) or one by one: Rust `Texture::decode(&file, repeat)`, C# `world.SetMapFile(index, World3DGl.Map.Normal, bytes)`.
