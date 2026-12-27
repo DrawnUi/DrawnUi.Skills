@@ -85,6 +85,14 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - Add3D keeps a model's unpacked pictures in native memory on every platform, and views that ask for the same file at the same time share one read. Nothing to set in the app.
 - Do the same with big buffers of your own on iOS 27 with .NET 11 or NativeAOT (photos, textures, sound: several hundred MB together): keep them in native memory (`NativeMemory.Alloc`, `SKBitmap`, `SKData`) and copy only what you need into arrays. The garbage collector has little address space there, whatever memory the phone has free (dotnet/runtime#136569). Catch `OutOfMemoryException` on a large array as a sign of it.
 
+## World3D: KTX2 maps compressed on the GPU, models read ahead (local Alpha)
+
+- With Cargo feature `ktx2` (Rust) or the package `DrawnUi.Add3d.Ktx2` (.NET), World3D keeps KTX2 / Basis pictures compressed on the GPU (ASTC, BC7, BC1 / BC3, ETC2: what the device reads) with the mipmaps of the file: a quarter to an eighth of the memory of RGBA. Works for every map, normal maps included, from a GLB (`KHR_texture_basisu`) or one by one: Rust `Texture::decode(&file, repeat)`, C# `world.SetMapFile(index, World3DGl.Map.Normal, bytes)`.
+- Make files with ALL mipmaps and sides that are multiples of 4. UASTC for normal maps and close surfaces, ETC1S for color where download size matters: `toktx --t2 --encode uastc --uastc_quality 2 --uastc_rdo_l 1 --zcmp 18 --genmipmap --assign_oetf linear n.ktx2 n.png`, `toktx --t2 --encode etc1s --clevel 4 --qlevel 192 --genmipmap --assign_oetf srgb c.ktx2 c.png`.
+- UASTC files are larger to download than JPG (1024 px asphalt: 1.1 to 1.3 MB against 0.35 to 0.56 MB), ETC1S smaller (0.2 MB). Choose per map: the gain is GPU memory.
+- Files without mipmaps, alpha-mask materials and textures changed at run time are unpacked to RGBA.
+- Read big models off the render thread: Rust `GlbFile3D::read(bytes)` on any thread, then `world.import_file(file, copies)`; C# `await GlbFile3D.ReadAsync(bytes)`, then `world.ImportGlb(file)` on the render thread. Browsers have no threads: read behind the loading screen.
+
 ## glTF KTX2 / Basis textures: optional (.NET preview 11.0.1-pre10; Rust development branch)
 
 - Enable optional Cargo feature `ktx2` on drawnui-add3d for `KHR_texture_basisu` or direct `Texture3D::decode`. Disabled by default. Without feature, optional glTF textures use core source, required Basis returns error. With feature, supply KTX2 URI via `GltfAsset3D::resolve` or embed as buffer view. Only selected image URI is requested unless another material also uses fallback. Malformed selected images return errors.
