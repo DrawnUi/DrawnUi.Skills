@@ -902,6 +902,23 @@ view.Frame = (v, t) =>
 
 Rust: `let model = world.import_glb(&bytes)?;` gives `root`, `parts` (`node`, `name`, `material`, `local`) and `warnings`; the start pose is already set on the nodes. `world.import_glb_copies(&bytes, 2)?` returns a `Vec` with one model per copy. `world.pick(x, y, aspect)` returns `Option<WorldHit3D>` with `node`, `triangle`, `point`, `uv`, `distance`.
 
+Rust development branch: the import also takes alpha blend, alpha mask, transmission, a second UV set for occlusion, skins (up to 341 joints) and clips. `parts` have `material_id`, the model has `bounds`, `clips` and `animator`; `world.detach(node)` frees a part where it is.
+
+```rust
+let models = world.import_glb_copies(&bytes, 12)?;      // shared geometry, own pose and time
+for (i, m) in models.iter().enumerate() {
+    let player = world.animator(m.animator.unwrap());
+    let walk = player.clip("walk").unwrap();
+    player.play(walk);
+    player.set_time(i as f32 * 0.2);
+}
+world.advance_animations(delta_seconds);                // once per frame, for every model
+```
+
+- `blend(clip, weight)` mixes a second loop over the playing one (walk and run by speed); `play_once` goes back to the loop, `hold` stays on the last frame, `stop` returns to the file's pose, `take_ended()` tells which clip ended.
+- A clip writes the nodes it moves on every advance. Put an app's own turn (a wheel, a head) on a node no clip moves, or on a parent.
+- Keep one rig per crowd small: copies of a part share a draw call while their joints fit 1,024 rows (3 per joint: 11 copies of 30 joints).
+
 ### Adaptive target
 
 World3D adaptive resolution (add3d-alpha, matching bridge export `dui_world_adaptive_v1`). Auto targets 0.5 × host refresh across adaptive presets. 60/90/120 Hz give 30/45/60 FPS. Target guides internal 3D scaling without capping presentation. Keep app scale limits and fixed modes separate. Browser uses measured animation callbacks, so reported rate may differ from panel maximum. Unknown refresh defaults to 60 Hz. Rust `Resolution::auto_target_fps(hz)` gives target. Use `world.set_quality(Quality3D::default())` once for automatic quality, `Quality3D::Full` for fixed. Native iOS including iPad defaults to mobile, Mac Catalyst to desktop. C# hosted controls opt in with `view.AdaptiveResolution = true`, optional `view.DisplayRefreshHz` override (null restores host detection, WPF reads primary display at startup), `MinimumScale` / `MaximumScale` default 0.55 / 1. Read `CurrentScale` for diagnostics. Direct C# rendering calls `world.SampleResolution(refreshHz, frameMilliseconds, minimum, maximum)` once per rendered frame and multiplies both render dimensions by returned scale once. Pass 0 ms to reset to maximum. Bounds satisfy 0.25 ≤ minimum ≤ maximum ≤ 1. Avoid double scaling or sampling during shader preparation.
