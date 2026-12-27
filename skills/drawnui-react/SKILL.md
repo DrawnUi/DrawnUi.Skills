@@ -72,7 +72,7 @@ createRoot(document.getElementById("root")!).render(
 - A control with no `FontFamily` draws in CanvasKit's built-in face, not your font (same as DrawnUi.Net). Register the
   app default with `ConfigureStyles` as above. A `SkiaLabel` style does NOT reach button captions, because `SkiaButton`
   pushes its own (empty) `FontFamily` onto its label — the .NET behaviour too — so add a second style for
-  `TargetType: SkiaButton` (or set `FontFamily` per button) when you want your font on captions. `SkiaShell`'s own
+  `TargetType: SkiaButton` (or set `FontFamily` per button) when you want your font on captions, and `TargetType: SkiaEditor` for text fields, which hand their own `FontFamily` to text and placeholder the same way. `SkiaShell`'s own
   Back / Home chrome are buttons, so the button style covers them as well.
 - Styles are defaults: the JSX props of a control always win, and a control built in code-behind keeps whatever your
   code set before its first measure. `BasedOn`, `Triggers` and the per-control `Style` property are not ported.
@@ -316,6 +316,11 @@ createRoot(document.getElementById("root")!).render(
   focus while the window is inactive, its caret hidden and still, and shows it again when the window comes back.
 - `Canvas.SystemTheme` ("Light" / "Dark") and `<Canvas SystemThemeChanged={(theme) => ...}>`: the system appearance,
   raised once at creation and once per change (a repeated value is not raised).
+- Theme or language switch at run time: a React context provider outside `<Canvas>` does not reach the components inside
+  it, so put the provider inside, or read the value outside and provide it again inside. Recycled rows are classes: let
+  `SetContent` read the shared palette / texts, then give the list new item objects,
+  `ItemsSource = items.map(i => ({ ...i }))`: visible, spare and later rows all follow and the scroll position stays.
+  `[...items]` keeps the visible rows bound as they are.
 - Designer actions (states the DrawnUI Designer can jump the app to): `designerAction("Levels/Level 3", fn)` (returns its
   remover; works outside React), `useDesignerAction(path, fn, deps?)`, `<DesignerAction Name="Dialogs/Options" onRun={fn} />`;
   `DesignerActions.Paths` / `Run(path)` / `Changed` for agents. Nothing runs without a designer attached.
@@ -465,6 +470,10 @@ createRoot(document.getElementById("root")!).render(
   engine loader (images, sprites, fonts, SVG, GIF, Lottie, shaders) fetches through `Super.ResolveAssetUrl`, which
   adds `?v=<hash>`, so browsers and CDNs can cache those files for long without serving an old copy after a change.
   Bundled files already have hashed names. Replace `Super.ResolveAssetUrl` to map sources yourself (a CDN prefix).
+- App in a folder with direct links (`/app/trips/5`): Vite `base: "/app/"`, and before `Super.UseDrawnUi()` put the base
+  in front of relative sources, so fonts and images load on every route:
+  `const stamp = Super.ResolveAssetUrl; Super.ResolveAssetUrl = (s) => /^([a-z]+:|\/)/i.test(s) ? stamp(s) : import.meta.env.BASE_URL + stamp(s);`
+  CanvasKit's wasm follows `base` by itself. The server answers page routes with `index.html` and missing files with 404.
 - Embedded widgets (1.6.0), `import { Fiddle } from "drawnui-react"`, same API as DrawnUI Fiddle for .NET and Rust:
   `Fiddle.Query.Int("count", 5)` (URL parameters, case-insensitive; `Text`, `Double`, `Bool`, `Csv`, `List`),
   `Fiddle.Emit("buy", { plan: "premium" })` (to the embedding page as `{ fiddle, app, data }`, JSON up to 4 KB),

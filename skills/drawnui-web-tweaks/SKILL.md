@@ -66,7 +66,7 @@ Keep event propagation intact so DrawnUI handles custom menus. Leave ordinary pa
 
 ## 4b. Fonts on buttons (.NET)
 
-- A `SkiaButton` hands its own `FontFamily` (empty by default) to its caption, so a `SkiaLabel` style alone leaves button captions in the browser's fallback font. Style `SkiaButton.FontFamilyProperty` too, or set `FontFamily` on each button.
+- A `SkiaButton` hands its own `FontFamily` (empty by default) to its caption, so a `SkiaLabel` style alone leaves button captions in the browser's fallback font. Style `SkiaButton.FontFamilyProperty` too, or set `FontFamily` on each button. Text fields work the same way: style `SkiaEditor.FontFamilyProperty` (React: a style with `TargetType: SkiaEditor`).
 
 ## 5. Keys
 

@@ -61,7 +61,7 @@ points the download at a mirror (`file://` works, absolute paths only).
   another key: no archive, Skia is compiled from source (see "Skia from source" below).
 - A `file://` URL works too (an offline mirror of the release assets; absolute paths only).
 - `[patch]` sections only act in the top-level project: a dependency's patches never reach yours.
-  Android needs two patched crates until their fixes are upstream (see the Android section).
+  Android needs a patched winit until its fix is upstream (see the Android section).
 - SkMesh (`drawnui::skia::Mesh`, `MeshSpecification`, `Canvas::draw_mesh`): custom vertex /
   fragment SkSL drawn as triangles, in every app through drawnui-skia-safe.
 - On Linux, rustc 1.94.1 can crash while printing the warnings of some dependencies (a compiler
@@ -99,6 +99,10 @@ list misses every entry point a newer drawnui adds, and the page then fails with
 `module._dui_... is not a function`. A build that must name its exports (a hot-reload main module, a
 custom shell) generates the list from the drawnui version it builds, every `dui_*` of the crate
 (`grep -ho 'fn dui_[a-z0-9_]*' <drawnui>/src/*.rs | sed 's/^fn /_/'`), at each build.
+
+**App in a folder with direct links** (`/app/trips/5`): the page's script, wasm and asset addresses are
+relative, so put `<base href="/app/">` (the real path, slash at the end) first in the head of
+`web/index.html`. The server answers page routes with `index.html` and missing files with 404.
 
 ### The wasm stack: never drop these two flags
 
@@ -284,6 +288,15 @@ The app is built as an emscripten side module and swapped into the running engin
 (other features) on Visual Studio 18 (2026) needs a rust-skia with VS 18 detection; without it
 bindgen fails with `'cassert' file not found`.
 
+**Shipping the exe:** Skia is built against Microsoft's dynamic C++ runtime, so the app needs
+`msvcp140.dll`, `vcruntime140.dll` and `vcruntime140_1.dll`. A PC without the Visual C++
+Redistributable cannot start it ("VCRUNTIME140.dll was not found"). Ship the three files next to
+the exe (Microsoft allows this app-local copy; take them from Visual Studio's
+`VC\Redist\MSVC\<version>\x64` or `arm64\Microsoft.VC*.CRT`), or have the installer add the
+Redistributable. Copy them in your `build.rs` next to the exe. A static runtime
+(`+crt-static`) does not link with the prebuilt Skia. The rest of the C runtime (UCRT) is part of
+Windows 10 and 11.
+
 Runs started by scripts or test tools while someone works at the machine: set
 `DRAWNUI_NO_ACTIVATE=1` in the app's environment. The window then opens behind the one in use,
 without taking the keyboard or flashing in the taskbar, and draws as usual. Without it an app
@@ -297,7 +310,7 @@ record many Image caches at once take about 1 ms less; check your caches on the 
 ## macOS build
 
 `cargo run --release` from the app folder, Skia from the release archive (Apple silicon and Intel).
-Put chained fixups in your app's `.cargo/config.toml` (the starter template has them):
+Add chained fixups to your app's `.cargo/config.toml`, also in a copy of the starter template:
 
 ```toml
 [target.aarch64-apple-darwin]
@@ -387,12 +400,10 @@ fn android_main(app: drawnui::AndroidApp) {
   and a thin `main.rs`; `cargo ndk -t arm64-v8a -t x86_64 --platform 26 -o <jniLibs> rustc --lib
   --release --crate-type cdylib` builds the activity's library without a `cdylib` crate type in
   `Cargo.toml` (which would collide with the browser build's output names).
-- **android-activity 0.6.1 aborts on the first editor focus** in builds with debug assertions:
-  reading GameActivity's text state before it has one gives `slice::from_raw_parts` a null
-  pointer ("unsafe precondition(s) violated: slice::from_raw_parts requires the pointer to be
-  aligned and non-null"); release builds have the same undefined behavior silently. Until a
-  release carries the null check, use a patched android-activity (`[patch.crates-io]`; the
-  drawnui repository has the patch in `dev/android-activity-null-text`).
+- **android-activity 0.6.2 or newer.** 0.6.1 aborts on the first editor focus in builds with
+  debug assertions ("unsafe precondition(s) violated: slice::from_raw_parts requires the pointer
+  to be aligned and non-null"); 0.6.2 fixes it and adds `AndroidApp::window_insets`. `cargo
+  update -p android-activity` takes it; no patch needed.
 - **winit 0.30 on Android does not survive a relaunched activity.** Android destroys the activity
   and starts a new one in the same process for changes `configChanges` cannot take (navigation
   mode, wallpaper colors) and for those it leaves out. winit ignores `Destroy`, so
@@ -780,8 +791,8 @@ it binds and measures only that: `cx.items_inserted(list, index, count)` (a page
 `cx.items_removed(list, index, count)`, `cx.items_changed(list, index)` (one item's data),
 `cx.items_moved(list, from, to)`, and `cx.items_reset(list)` when everything changed (a new
 filter or sort). Rows of one height: `.measure_items_strategy(MeasuringStrategy::MeasureFirst)`
-measures the first and uses its height for all; rows of different heights keep the default
-`MeasureVisible`. `split(n)` on a column lays the items out in `n` columns. For the next page,
+measures the first and uses its height for all; rows of different heights in a long list set
+`MeasureVisible` (the default, `MeasureAll`, measures every row before the list shows). `split(n)` on a column lays the items out in `n` columns. For the next page,
 `on_load_more` on the scroll fires `load_more_offset` points from the end (see "Loading the next
 page of a list"). This example runs as `drawnui/tests/skill_list_and_editor.rs` in the repository.
 
@@ -960,8 +971,8 @@ in `paint` (or in `on_props_changed` for `Dirty::APPLY`). Get the `Waker` from `
 `Ui::waker()`; it is `Send + Sync + Clone`. The marks are applied at the start of the next frame,
 a removed control is skipped, and a burst of calls before that frame wakes the loop once. Call it
 once per new piece of data: every call is a frame, and nothing is drawn while no data comes.
-In the browser there is no other thread: the page script that hands data to the app (an exported
-function) calls the `requestFrame` that `DrawnUi.start` returns, after `invalidate`.
+In the browser `invalidate` works from the app's own timer or callback and from an exported function
+a page script calls. Call the `requestFrame` that `DrawnUi.start` returns right after it.
 
 Keep the UI thread free to answer the system. A worker that shares a lock with the UI thread
 holds it only to copy data, never across a system call: calls on the app's window from another
@@ -1242,6 +1253,21 @@ space as `PaintCx::rect`: pixels, untransformed, but NOT measured from the contr
 land off by that much. Keep `rect.left` / `rect.top` from `paint` (a `Cell`) and subtract them, or
 compare with positions in `rect` space.
 
+## Blurred paths that change (glow, soft shadow in your own drawing)
+
+Skia keeps the blurred picture of every path drawn with a blur mask filter on the GPU, ready to be
+drawn again. For a path built anew on each change (a glowing digit, a live gauge, a waveform) mark it
+as volatile, and memory stays level:
+
+```rust
+let mut path = builder.detach();
+path.set_is_volatile(true);
+```
+
+Measured on a seven-segment display with a glow, changing all the time (Windows, OpenGL): 97 MB for the
+whole app, level; without the mark it climbs to about 580 MB. Leave a path that
+stays the same unmarked: its kept picture makes it faster.
+
 ## Mouse cursor
 
 The engine shows the hand over anything with a tapped handler or `accessibility_can_interact`, and
@@ -1331,6 +1357,9 @@ change (the user switches it in the system settings, or the system follows the t
 `cx.system_theme()` reads the last value, `None` before a host reported one or where the host
 cannot tell. Restyle the app in the handler (its colors, a theme flag in the state); without a
 handler nothing runs and nothing is redrawn.
+One card or a small screen: `.observe(...)` on its colors and texts, it runs after every state change.
+A whole app: rebuild the content under the same root. A recycled list: `cx.items_reset(list)` after
+the switch binds every row again and keeps the scroll offset.
 - Windows and macOS: from the window. Linux: where the desktop reports it (Wayland), not on X11.
 - Browser: `prefers-color-scheme`.
 - iOS and Android: not reported yet (`None`).

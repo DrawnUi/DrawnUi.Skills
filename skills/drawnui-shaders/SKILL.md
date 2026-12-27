@@ -161,6 +161,8 @@ col += half3((g - 0.5) * 0.035);
 
 **Keep every hash input small: no `sin`-based hash on big numbers.** The common one-liner `fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453)` works only while the `sin` argument stays small. Pixel coordinates on a 3x phone already put it near 200,000, and a clock added to it grows all the time. The GPU's float32 and its fast `sin` then lose the fraction: the grain turns into frozen diagonal stripes after about an hour, and disappears after hours. Use the `sin`-free hash above, on the whole pixel coordinate plus a small per-frame offset, and feed shaders a time that stays small: seconds since the scene or run began, never since the app or device started.
 
+**Animated cell patterns (stars, glitter, drops): count cycles from the cell's whole numbers, not from a hash.** A pixel looks at the cells around it, so one cell is computed from several places in the loop, and the GPU may round a hash differently in each. For a position that is invisible; inside `floor(...)` or multiplied by a large time it picks another cycle, and the shape is cut along the cell line. Use `float n = floor(mod(c.x * 7.0 + c.y * 13.0 + 0.5, 37.0));` and build the cycle count and phase from `n`. For a clock that wraps at T seconds, give every cell a whole number of cycles in T, and the restart does not show. Check: render the same shader with a 2x2 and a 3x3 neighbourhood; the two pictures must be identical.
+
 ## 7. Performance
 
 - **A shader effect re-runs every frame the canvas draws**: a control with `VisualEffects` skips its cached blit, builds the uniforms and draws the shader each frame, then flushes the canvas. The cost scales with the NUMBER of shader-carrying controls on screen more than with the shader's length: a strip of ~8 live shader thumbnails over a camera preview took a high-end Windows GPU from 60 to 36 fps.
@@ -224,7 +226,7 @@ warmup.Dispose();
 
 ## 10. Shader slide transitions
 
-`SkiaShaderCarousel` (`DrawnUi.Controls`) blends the from / to slides with a gl-transitions style shader (`vec4 transition(vec2 uv)` using `getFromColor(uv)` / `getToColor(uv)`, uniforms `progress` and `ratio`): `TransitionShader` (file), `TransitionShaderCode` (inline) or a custom `TransitionTemplate`. Cell templates must use `UseCache = Image` (the effect samples the cells' caches). A swipe during a transition finishes it in `InterruptedTransitionMs` (default 50), then plays the next.
+`SkiaShaderCarousel` (`DrawnUi.Controls`) blends the from / to slides with a gl-transitions style shader (`vec4 transition(vec2 uv)` using `getFromColor(uv)` / `getToColor(uv)`, uniforms `progress` and `ratio`): `TransitionShader` (file), `TransitionShaderCode` (inline) or a custom `TransitionTemplate`. The transition text also carries its own `main`, in every engine (.NET, React, Rust): `half4 main(float2 coord) { float2 uv = (coord - iOffset) / iResolution; return transition(float2(uv.x, 1.0 - uv.y)); }`; shaders from the gl-transitions collection come without it, so add it when porting one. Cell templates must use `UseCache = Image` (the effect samples the cells' caches). A swipe during a transition finishes it in `InterruptedTransitionMs` (default 50), then plays the next.
 
 ## 11. Checking a shader without a device
 

@@ -40,7 +40,8 @@ Super.UseDrawnUi()
   // Labels and button captions without a FontFamily draw in FontText.
   .ConfigureStyles((styles) => styles
     .AddStyle({ TargetType: SkiaLabel, ApplyToDerivedTypes: true, Setters: { FontFamily: "FontText" } })
-    .AddStyle({ TargetType: SkiaButton, ApplyToDerivedTypes: true, Setters: { FontFamily: "FontText" } }))
+    .AddStyle({ TargetType: SkiaButton, ApplyToDerivedTypes: true, Setters: { FontFamily: "FontText" } })
+    .AddStyle({ TargetType: SkiaEditor, ApplyToDerivedTypes: true, Setters: { FontFamily: "FontText" } }))
   .BuildAsync()
   .then(() => {
     // Screen readers: every drawn label is read as text, every drawn button as a button.
