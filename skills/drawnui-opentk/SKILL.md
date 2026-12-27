@@ -44,8 +44,10 @@ var canvas = new Canvas { RenderingMode = RenderingModeType.Accelerated,
 var ns = new NativeWindowSettings {
     ClientSize = new Vector2i(800, 600), Title = "My App",
     API = ContextAPI.OpenGL, Profile = ContextProfile.Core,
-    APIVersion = OperatingSystem.IsLinux() ? new Version(3,3) : new Version(4,6),
-    WindowState = WindowState.Normal, Icon = LoadWindowIcon(),
+    APIVersion = OperatingSystem.IsWindows() ? new Version(4,6) : new Version(3,3),
+    Flags = OperatingSystem.IsWindows() ? ContextFlags.Default : ContextFlags.ForwardCompatible, // macOS needs it
+    WindowState = WindowState.Normal,
+    Icon = OperatingSystem.IsMacOS() ? null : LoadWindowIcon(), // macOS: the Dock shows the app bundle's icon
 };
 using var window = new DrawnUiWindow(new GameWindowSettings(), ns, canvas);
 window.Run();
