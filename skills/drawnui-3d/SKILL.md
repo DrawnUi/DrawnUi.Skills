@@ -103,6 +103,15 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - Set the emitter's state every frame, also at opacity 0: it learns the speed from it, so a respawn leaves no line of smoke.
 - Smoke, steam and dust take the light of the scene with `lit: 1.` / `Lit = 1` (sky, sun, point and spot lights in reach) and `exposure` equal to the ground's. Flames and sparks keep 0. Particles do not read shadows: lower `lit` in a tunnel.
 
+## World3D: projected marks, decals on surfaces (local Alpha)
+
+- Dirt, cracks, road paint, oil, grime on walls: Rust `let mut marks = world.marks(None, material, 4000)`, then `marks.place(&mut world, &Mark3D { position, direction, up, size, depth, cell, ..Default::default() }, &[road])?`; C# `int marks = world.AddMarks(4000)`, then `world.PlaceMark(marks, new Mark3D(position, direction, up, width, height) { Cell = ... }, road)`.
+- Name the receivers: a mark lies only on them and what is under them. Cars on the road stay clean. Dirt on a car is its own group with the body as parent and receiver; it travels with the car.
+- One group is one draw. Put all kinds of marks on one picture and pick them with `cell`, each with a transparent edge.
+- Make the group with the scene (its shaders then warm up with the rest) and place, fade and remove marks at any time. No depth is read, so marks suit phones too.
+- Size the room to the marks you want to see: a mark takes about as many triangles as the surface has under it, plus those cut at its edges. When full, the oldest eighth goes.
+- For moving trails such as tire tracks keep `ribbon` / `AddRibbon`; marks are for single stamps.
+
 ## World3D: KTX2 maps compressed on the GPU, models read ahead (local Alpha)
 
 - With Cargo feature `ktx2` (Rust) or the package `DrawnUi.Add3d.Ktx2` (.NET), World3D keeps KTX2 / Basis pictures compressed on the GPU (ASTC, BC7, BC1 / BC3, ETC2: what the device reads) with the mipmaps of the file: a quarter to an eighth of the memory of RGBA. Works for every map, normal maps included, from a GLB (`KHR_texture_basisu`) or one by one: Rust `Texture::decode(&file, repeat)`, C# `world.SetMapFile(index, World3DGl.Map.Normal, bytes)`.
