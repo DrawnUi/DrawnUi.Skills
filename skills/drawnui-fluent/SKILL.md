@@ -367,6 +367,8 @@ Replace MAUI `{Binding}` expressions with fluent observation. No `BindingContext
 | two props | `.ObserveProperties(source, [nameof(P1), nameof(P2)], me => { ... })` |
 | `AddGestures.CommandTapped="{Binding Cmd}"` | `.OnTapped(me => { source.Cmd?.Execute(null); })` |
 
+`SkiaButton.CommandTapped` runs its command on a background thread, so the command can work on data while the screen stays responsive; UI work inside it goes through `MainThread` (WPF's own controls: the `Dispatcher`). `.OnTapped(_ => cmd.Execute(null))` runs the whole command on the thread of the tap, in WPF the UI thread. `ObserveProperty(vm, ...)` stays with that `vm` object.
+
 When `BindingContext = this` (control observes itself):
 ```csharp
 new SkiaLabel()
