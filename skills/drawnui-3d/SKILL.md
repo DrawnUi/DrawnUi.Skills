@@ -123,6 +123,14 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - One extra map is often enough: `[20., 0.]` in a far map of 80. Use two when the far map is 150 wide or more.
 - For desktop High and Ultra (OpenGL, WebGL2); phones keep the one map. Set it before warm-up; switch with `NEAR_SHADOWS` / `NearShadows`.
 
+## World3D: terrain, roads and walls in stretches (local Alpha)
+
+- Add big still surfaces with `add_stretches` / `AddStretches` instead of one mesh: only the stretches in view are drawn, and far ones as a simple version that meets the full ones without a gap. Rust `world.add_stretches(None, terrain, grass, Mat4::IDENTITY, Stretches3D { size: 128., far: 180., error: 1.1, far_material: Some(plain) })` returns one node per stretch; C# `world.AddStretches(terrain, color, new Stretches3D(Size: 128, Far: 180, Error: 1.1f, FarMaterial: plain))` returns one index for all of it.
+- `far` counts to the nearest point of a stretch. Take `error` near one pixel at `far`: `far * 2 * tan(field_of_view / 2) / picture_height`; more for rough rock, less for straight edges beside the road.
+- `far_material` is one that reads fewer pictures (no normal map, no detail layer). In C# it is the material of another object, hidden with `SetVisible`.
+- Call it while loading: the simple versions are made in the call. The surface must not bend later.
+- Make the far distance a quality setting: `node.set_distant_range(far * 0.95, far)` for each node, C# `SetDistantRange(index, far * .95f, far)`. Infinity keeps everything full. It moves `set_distant_lod` / `SetDistantLod` distances too.
+
 ## World3D: projected marks, decals on surfaces (local Alpha)
 
 - Dirt, cracks, road paint, oil, grime on walls: Rust `let mut marks = world.marks(None, material, 4000)`, then `marks.place(&mut world, &Mark3D { position, direction, up, size, depth, cell, ..Default::default() }, &[road])?`; C# `int marks = world.AddMarks(4000)`, then `world.PlaceMark(marks, new Mark3D(position, direction, up, width, height) { Cell = ... }, road)`.
@@ -130,6 +138,7 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - One group is one draw. Put all kinds of marks on one picture and pick them with `cell`, each with a transparent edge.
 - Make the group with the scene (its shaders then warm up with the rest) and place, fade and remove marks at any time. No depth is read, so marks suit phones too.
 - Size the room to the marks you want to see: a mark takes about as many triangles as the surface has under it, plus those cut at its edges. When full, the oldest eighth goes.
+- Rain on the road: change the marks with it. Rust `world.material_mut(marks.material()).set_wetness(..)`, C# `SetWetness(marks, ...)` with a `Map.Wear` picture on them.
 - For moving trails such as tire tracks keep `ribbon` / `AddRibbon`; marks are for single stamps.
 
 ## World3D: KTX2 maps compressed on the GPU, models read ahead (local Alpha)
@@ -867,7 +876,7 @@ A new look of a running World3D scene (rain, night, another quality level) needs
 - For a fade prepare its middle and its end, one state per frame.
 - Vulkan, Metal, and OpenGL / WebGL2 with parallel shader compile (most drivers and browsers) prepare in the background. OpenGL without it makes one program per frame on the render thread, and a large one can hold a frame: prepare known looks behind a loading screen. Same code on every platform.
 
-`SpecializedShaders` (.NET, `SkiaWorld3D` and `World3DGl`) / `specialized_shaders` (Rust), off by default: World3D makes a smaller shader per material during play, in the background on the same platforms as above; same picture, a little less GPU time per frame.
+`SpecializedShaders` (.NET, `SkiaWorld3D` and `World3DGl`) / `specialized_shaders` (Rust), off by default: World3D makes a smaller shader per material during play, in the background on the same platforms as above; same picture, a little less GPU time per frame. OpenGL without parallel shader compile, such as some phone browsers, makes them in the warm-up instead and never while drawing: turn it on before the warm-up, warm up the states the game will show, and expect longer loading there.
 
 ## World3D Windows host coverage (development, 2026-12-20)
 
