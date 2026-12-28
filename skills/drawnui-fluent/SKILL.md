@@ -587,6 +587,13 @@ new SkiaBackdrop()
 Place inside a `SkiaShape` child to clip the blur to rounded corners.
 `SkiaBackdrop` is in the shared engine (`src/Shared/DrawnUi/Draw/SkiaBackdrop.cs`), so it exists on every head.
 
+**Frosted caption over a photo** (measured headless on DrawnUi 1.11.0.14):
+- Order: photo, then the panel (a rounded, clipped `SkiaShape`) holding the backdrop first and the labels after it.
+- Caches: `UseCache = None` on the panel. On the card around the photo set `None` when the content behind moves, or `Image` when it stands still: then the glass is not painted again while the card scrolls, and it still follows a new photo or caption. The default cache of `SkiaShape` (Operations) freezes the glass, and an `Image` cache on the panel removes the blur.
+- Readability comes from the tint, blur only removes the detail behind the letters: white text over five photos needed a dark tint of about 60% (`#9910182C`) for a contrast of 4.5:1 or more; blur 12 alone gave 1.4 to 4.3.
+- `InputTransparent = true` on the panel lets taps on the caption reach the card's `.OnTapped`.
+- A `BackgroundColor` on the card shows through the tint while the photo loads or when it is missing.
+
 ---
 
 ## ItemTemplate in code-behind
