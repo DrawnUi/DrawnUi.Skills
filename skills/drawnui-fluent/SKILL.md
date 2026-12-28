@@ -548,6 +548,12 @@ new SkiaLottie()
 }
 ```
 
+**Play once as feedback** (a checkmark after saving; measured headless on DrawnUi 1.11.0.14):
+- `AutoPlay = false`, `StopAtCurrentFrame = true`, `Repeat = 0` (default, one pass), load the file with the page, then `Start()` when it is needed. The last frame stays on screen; without `StopAtCurrentFrame` the control goes back to `DefaultFrame` (0, often an empty picture). `Start()` again replays from the beginning.
+- `Finished` is also raised by `Stop()` and by a `Start()` that interrupts a run: save first, let the animation only confirm it.
+- Reduced motion is the app's decision: set `DefaultFrame = -1`, show the control and do not call `Start()`: the finished picture is there without playing.
+- `Error` is raised for a missing file, broken JSON and a dead address; nothing is drawn. Subscribe before `Source` is set, hide the control on `Error`, and put the message in a text label, live for screen readers, never only in the animation.
+
 ---
 
 ## SkiaImageTiles
