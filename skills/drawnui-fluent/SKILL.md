@@ -663,6 +663,14 @@ public override void OnWillDisposeWithChildren()
 }
 ```
 
+When it runs: at once on `Dispose()` and before `await shell.GoBackAsync()` returns; after `Canvas.Content = other` or `ClearChildren()` with one of the next drawn frames, so a still canvas runs it later. It can run more than once: write code that is safe to repeat. Work that must stop at that moment (camera, stream) is stopped by the code that replaces the page.
+
+### Loading, rows, empty, failed
+
+- One button that stays on the page: caption and `AccessibilityLabel` change between "Refresh" and "Try again". The keyboard keeps its place through every state; a Retry button inside a panel that hides loses it.
+- One status label with `AccessibilityRole = Aria.RoleText` and `.WithAccessibilityLive()`, no explicit label. Panels switch by `IsVisible`, all from one method; rows stay visible while they refresh.
+- Latest load wins: `load?.Cancel(); var mine = load = new CancellationTokenSource();`, then inside `MainThread.BeginInvokeOnMainThread(() => { if (mine != load) return; ... })`. Teardown cancels and sets `load = null`.
+
 ### `IsParentIndependent`
 
 Set on a child whose size changes at runtime (status labels, send bar, chat entry) so its remeasure does not propagate up and force the parent to remeasure. Needs an explicit size on the child; unnecessary when the parent has Fill or an explicit size.
