@@ -1068,6 +1068,27 @@ view.SpecializedShaders = true;                             // world.specialized
 - Leave bloom, volumetric fog and the finishing pass off, and raise the lighting fog density for foggy weather instead.
 - Keep small plants out of `SetPlane`: a planar mirror draws every listed mesh a second time.
 
+### What makes a World3D scene fast on phones
+
+Measured on a mid-range phone (Mali-G57) in a full racing scene. Take them in this order, one at a time, and measure the same drive before and after.
+
+1. **Pixels first.** Cost follows the 3D picture's size, so use automatic resolution with a floor you accept (40 to 50 %) and a goal of 38 FPS. 35 % instead of 50 % drew about 1.6x the frames. The HUD stays sharp at any 3D size.
+2. **Then the surface shader.** Give far and plain surfaces a material that reads fewer pictures (`far_material`), and set `alpha_cutoff` only on real cutouts such as leaves and fences: every other surface then lets the phone skip covered pixels, about 20 % more frames.
+3. **Draw only what counts.** Cut land, road and walls into stretches (`add_stretches`), switch to far meshes by size on screen, and merge small roadside things into one mesh per stretch.
+4. **Turn off passes that show nothing now.** No sun shadow map at night, in a tunnel or under closed sky; screen reflections and the road mirror only on a wet road; interiors such as a tunnel only near them.
+5. **Lighter mirrors.** `set_planar_mesh` with a simple mesh, only for the nearest few objects.
+6. **One edge smoother.** SMAA on phones with MSAA off, or MSAA alone, never both: together they cost more and look softer.
+7. **Paint skies from a picture** (a 4096 px wide panorama), drawn late and just before the far plane, so covered sky costs nothing.
+
+Triangles matter less than pixels: about a quarter of a million fewer gave only 5 % more frames.
+
+**Phone browsers**
+
+- Keep every texture at 4096 pixels a side or less, long strips along a road or river included: this is the limit of Chrome on many phones, and a larger picture is refused, which leaves the surface dark. Installed Vulkan apps take 8192, so look at the scene in the phone's browser too. The page can read the limit with `gl.getParameter(gl.MAX_TEXTURE_SIZE)`.
+- Measure from the second visit on. The first one also builds the shaders and runs slower for a while.
+- Warm up behind the loading screen and read the result: a warm-up that ends with an error leaves the remaining shaders to be built while the player moves.
+- One WebAssembly file over 25 MB: store it compressed with brotli and serve it with `Content-Encoding: br`, some hosts refuse larger files.
+
 ### Adaptive timing
 
 Local Alpha requires matching bridge with `dui_world_adaptive_timing_v1`. Downshift after 250 ms of sustained overload. Increase by 5 percentage points after 6,000 ms of consecutive recovery windows. Each increase starts fresh. No frame-count thresholds or separate retry timer. Slow, neutral or interrupted timing breaks recovery. Ignore pauses over 250 ms and reset accumulated timing. Auto FPS target and scale limits are unchanged.
