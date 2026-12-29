@@ -1680,6 +1680,11 @@ app shows; there is no such global tick here. Work that must run every frame is 
 `action_on_tick` loop, a timer is `cx.after`, and app-wide pause / resume is
 `Ui::on_visibility_changed`.
 
+A timer belongs to the control passed to `cx.after(owner, ms, ..)`. While that control is hidden the
+timer waits, and it goes on when the control shows again; removing the control drops it. Give it to a
+control that stays visible, for example the scroll or the page, not to a "Try again" button that
+hides itself while it loads.
+
 ## A loop that must run under SkiaShell pages (emulators, simulations, audio)
 
 The frame loop of a hidden control pauses (`DrawnGame`, animators: C# `IsHiddenInViewTree`), and
