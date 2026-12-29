@@ -194,6 +194,10 @@ distance and elevation with `Audio::null` and headphones. Scope is Rust only.
 | DrawnUI for React | `npm i drawnui-react drawnui-react-add3d` (`drawnui-react-add3d` ^1.0.1) | `import { SkiaModel3D } from "drawnui-react-add3d";` |
 | DrawnUI for Rust | `drawnui-add3d = "1.0"` in `[dependencies]` | `use drawnui_add3d::prelude::*;` |
 
+Next .NET 3D release: apps without MAUI too, with `DrawnUi.Android.Add3d`, `DrawnUi.iOS.Add3d` and `DrawnUi.WinUI.Add3d`
+(used with `DrawnUi.Android`, `DrawnUi.iOS`, `DrawnUi.WinUI`). Same controls and code as in MAUI; put the canvas
+(`DrawnUiView`, on WinUI `DrawnUiElement`) beside native views.
+
 Live galleries: [.NET WebAssembly](https://add3dnet.drawnui.net), [Blazor](https://add3dblazor.drawnui.net),
 [React](https://add3dreact.drawnui.net), [Rust](https://add3d.drawnui.net).
 
