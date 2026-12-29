@@ -1078,7 +1078,8 @@ Measured on a mid-range phone (Mali-G57) in a full racing scene. Take them in th
 4. **Turn off passes that show nothing now.** No sun shadow map at night, in a tunnel or under closed sky; screen reflections and the road mirror only on a wet road; interiors such as a tunnel only near them.
 5. **Lighter mirrors.** `set_planar_mesh` with a simple mesh, only for the nearest few objects.
 6. **One edge smoother.** SMAA on phones with MSAA off, or MSAA alone, never both: together they cost more and look softer.
-7. **Paint skies from a picture** (a 4096 px wide panorama), drawn late and just before the far plane, so covered sky costs nothing.
+7. **Cache the UI over the scene.** The scene repaints every frame, and everything drawn over it with it. Give each panel section, button row and icon an `Image` cache (`UseCache = SkiaCacheType.GPU` in C#), leave only live gauges uncached. See "Cache plan" in `drawnui-rust` and the caching rules in `drawnui`.
+8. **Paint skies from a picture** (a 4096 px wide panorama), drawn late and just before the far plane, so covered sky costs nothing.
 
 Triangles matter less than pixels: about a quarter of a million fewer gave only 5 % more frames.
 

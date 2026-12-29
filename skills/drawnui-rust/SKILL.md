@@ -902,6 +902,28 @@ for speed. In the browser the automatic budget leaves Skia's own default (256 MB
 the budget that nothing uses is freed. `drawnui::set_gpu_resource_cache_bytes(bytes)` sets another budget (0:
 Skia's own 256 MB; -1: the default); every GPU platform applies it at its next frame.
 
+## Cache plan: before any screen, panel or overlay
+
+Decide for every subtree whether it is cached, and why, before writing it. Nothing does it for you:
+layouts, `SkiaScroll`, `SkiaButton` and `SkiaImage` have no cache of their own, and `SkiaScroll` has no
+`AutoCache` in Rust.
+
+| What it is | Cache |
+|---|---|
+| Panel, toolbar, button row or icon over a live surface (3D, camera, video, game) | `Image` on it |
+| Rows of a scrolled settings list | `Image` on each row, `ImageComposite` on a group of rows that change one at a time |
+| The scroll and the panel shape around it | `CacheType::None` (a `SkiaShape` starts with `Operations`, made again on every scroll) |
+| An invisible control under your own drawing (a transparent `SkiaSlider`) | `CacheType::None` (a slider starts with a double-buffered bitmap) |
+| What changes every frame (speed, needle, FPS) | no cache, kept outside cached parents |
+
+- Over a surface that repaints every frame the whole UI is drawn every frame, so a panel without
+  caches costs its full price each time even while nothing in it changes.
+- One picture per section, not one for a long list: Chrome on many phones allows textures of 4096 px a side.
+- A control of your own that reads shared cells in `paint` marks itself (`me.mark(Dirty::DRAW)`)
+  when they change, or its cached parent keeps the old look.
+- Prove it with a headless test: open the panel, scroll down and up, note `h.cache_records(id)` of
+  each cached section, scroll again and assert that no count moved.
+
 ## Cache types
 
 `use_cache`: `Operations`, `OperationsFull` (records the canvas clip, for a control that paints
