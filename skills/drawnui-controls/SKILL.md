@@ -52,6 +52,22 @@ the card to what the user asked for. The card shows the rules every drawn contro
 - **One cache at the top**: `UseCache = Image` on the card records it once and redraws it only when
   something in it changes.
 
+## A painted control people can read values from
+
+A chart, gauge or waveform in `Paint` is only a picture until it takes input and has a spoken value.
+Build these in from the first version, in any engine:
+
+- State = values + selected index. Multiply points by the scale in `Paint`, line widths and text included.
+- Tap selects; a drag decides once, on its first move: more sideways than up or down belongs to the
+  chart, else the page scrolls (in .NET set `IgnoreWrongDirection = true` on the scroll around it).
+  The mouse without a button comes as the `Pointer` gesture.
+- One Tab stop: slider role, a label, and a value with spoken text ("07:00, 3.1 meters"):
+  `GetAccessibilityValue()` in .NET, `get AccessibilityValue()` in React, `accessibility_value` in Rust.
+- Keys: Left and Down one back, Right and Up one on, Home, End. Screen readers step with Up and Down,
+  so handle both pairs. .NET and React: `OnAccessibilityKey`; Rust: `.on_key_down` on the control.
+- Show the selected value as text beside the chart too. Clamp the index when the values change; with
+  no values say so in text and turn off `AccessibilityCanInteract`.
+
 ## 3. Verify
 
 Build the app the way it is normally built (commands in each part). Web hosts: open the page and
