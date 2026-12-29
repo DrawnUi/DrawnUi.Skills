@@ -1118,7 +1118,7 @@ zoom instead. Tests: `Headless::pinch(center, from, to, duration_ms, steps)`.
 
 ## App menu: bar when wide, hamburger drawer when narrow
 
-The rules are engine-wide (drawnui skill, "An app menu"). In Rust: the drawer is `SkiaDrawer::new().direction(DrawerDirection::FromLeft).header_size(0.0)` with a width of min(320, 85% of the window) and `vertical_options(LayoutOptions::Fill)`, inside an overlay layer above the page that also holds the dim layer; open and close with `is_open` (`set_is_open` / `open()` / `close()` on its `Mut`), follow a finger closing it with `on_is_open_changed`, and hide the layer in `on_state_transition_complete(false)`. When something inside the drawer closes it (a "Show trips" button), keep the open flag in the app state: `.observe(|me, app: &App| me.set_is_open(app.open))` on the drawer, `on_is_open_changed` writes a swipe back to `app.open`. `cx.get_mut(drawer)` returns `None` in a handler of a control inside it. Its content is a header plus a vertical `SkiaScroll` with every menu under its name. Never open the narrow menu as one `open_popup_window` dropdown: it runs off a short window. Keep `open_popup_window` for the wide bar's dropdowns.
+The rules are engine-wide (drawnui skill, "An app menu"). In Rust: the drawer is `SkiaDrawer::new().direction(DrawerDirection::FromLeft).header_size(0.0)` with a width of min(320, 85% of the window) and `vertical_options(LayoutOptions::Fill)`, inside an overlay layer above the page that also holds the dim layer; open and close with `is_open` (`set_is_open` / `open()` / `close()` on its `Mut`), follow a finger closing it with `on_is_open_changed`, and hide the layer in `on_state_transition_complete(false)`. When something inside the drawer closes it (a "Show trips" button), keep the open flag in the app state: `.observe(|me, app: &App| me.set_is_open(app.open))` on the drawer, `on_is_open_changed` writes a swipe back to `app.open`. (why: "A control's own handler" below). Its content is a header plus a vertical `SkiaScroll` with every menu under its name. Never open the narrow menu as one `open_popup_window` dropdown: it runs off a short window. Keep `open_popup_window` for the wide bar's dropdowns.
 An empty submenu keeps its line's look and its "›", and opening it does nothing (check its lines before opening a level); only the drawer shows a dimmed placeholder line under its caption.
 
 ## Popup windows (context menus, dropdowns)
@@ -1702,6 +1702,11 @@ skips the tapped one. Set the tapped control's own look through `me` in its hand
 tick restyle from state afterwards). When the change comes from a function that other paths call
 too (a Send button and Enter in its field both "send"), make the change in
 `cx.postpone_before_draw(move |_app, cx| ...)`: it runs after the handler, with the control back.
+
+`SkiaScroll`, `SkiaCarousel` and `SkiaDrawer` pass gestures to their children themselves, so they are
+out of the tree too while a tapped control inside them runs its handler: a "Show trips" button gets
+`None` for the drawer it stands in. `SkiaLayer`, `SkiaStack` and the other plain layouts stay in reach.
+Keep the drawer's open flag in the app state (`observe`), or change it in `postpone_before_draw`.
 
 ## Toast, popup and tab bar looks for the whole app
 
