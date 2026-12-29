@@ -129,6 +129,11 @@ Rust Lit materials support scalar `set_material_anisotropy` with strength 0..1 a
 - `far` counts to the nearest point of a stretch. Take `error` near one pixel at `far`: `far * 2 * tan(field_of_view / 2) / picture_height`; more for rough rock, less for straight edges beside the road.
 - `far_material` is one that reads fewer pictures (no normal map, no detail layer). In C# it is the material of another object, hidden with `SetVisible`.
 - Call it while loading: the simple versions are made in the call. The surface must not bend later.
+
+## World3D: a lighter mesh in mirrors (local Alpha)
+
+- A mirror floor or calm water shows a smaller, blurred picture, so a detailed object can show a simpler mesh there. Rust `world.node(car).set_planar_mesh(Some((light_mesh, paint)))`; C# `world.SetPlanarMesh(car, template)`, where `template` is another object with the simpler mesh and its material, hidden with `SetVisible`.
+- Both meshes need the same local origin. `None` / `null` shows what the camera sees. Skinned objects keep their own mesh.
 - Make the far distance a quality setting: `node.set_distant_range(far * 0.95, far)` for each node, C# `SetDistantRange(index, far * .95f, far)`. Infinity keeps everything full. It moves `set_distant_lod` / `SetDistantLod` distances too.
 
 ## World3D: projected marks, decals on surfaces (local Alpha)
@@ -194,8 +199,9 @@ distance and elevation with `Audio::null` and headphones. Scope is Rust only.
 | DrawnUI for React | `npm i drawnui-react drawnui-react-add3d` (`drawnui-react-add3d` ^1.0.1) | `import { SkiaModel3D } from "drawnui-react-add3d";` |
 | DrawnUI for Rust | `drawnui-add3d = "1.0"` in `[dependencies]` | `use drawnui_add3d::prelude::*;` |
 
-Next .NET 3D release: apps without MAUI too, with `DrawnUi.Android.Add3d`, `DrawnUi.iOS.Add3d` and `DrawnUi.WinUI.Add3d`
-(used with `DrawnUi.Android`, `DrawnUi.iOS`, `DrawnUi.WinUI`). Same controls and code as in MAUI; put the canvas
+Next .NET 3D release: apps without MAUI too, with `DrawnUi.Android.Add3d`, `DrawnUi.iOS.Add3d`, `DrawnUi.MacOS.Add3d`
+(AppKit), `DrawnUi.MacCatalyst.Add3d` and `DrawnUi.WinUI.Add3d` (used with `DrawnUi.Android`, `DrawnUi.iOS`,
+`DrawnUi.MacOS`, `DrawnUi.MacCatalyst`, `DrawnUi.WinUI`). Same controls and code as in MAUI; put the canvas
 (`DrawnUiView`, on WinUI `DrawnUiElement`) beside native views.
 
 Live galleries: [.NET WebAssembly](https://add3dnet.drawnui.net), [Blazor](https://add3dblazor.drawnui.net),
