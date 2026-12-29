@@ -671,6 +671,14 @@ When it runs: at once on `Dispose()` and before `await shell.GoBackAsync()` retu
 - One status label with `AccessibilityRole = Aria.RoleText` and `.WithAccessibilityLive()`, no explicit label. Panels switch by `IsVisible`, all from one method; rows stay visible while they refresh.
 - Latest load wins: `load?.Cancel(); var mine = load = new CancellationTokenSource();`, then inside `MainThread.BeginInvokeOnMainThread(() => { if (mine != load) return; ... })`. Teardown cancels and sets `load = null`.
 
+### Confirm dialog on a page (no shell)
+
+Last child of the page's root `SkiaLayer`: a full-size `SkiaLayer` (`IsVisible = false`, dim `BackgroundColor`, `AccessibilityLabel` = the question, `BlockGesturesBelow = true`, `.WithAccessibilityModal()`, `.OnTapped(me => Keep())`) around a centered `SkiaShape` card, also `BlockGesturesBelow = true` (else a click on its empty part counts as outside; without it on the layer, drag and wheel move the page behind).
+
+- Open: return when already visible; remember `editor.IsFocused` and set it to `false` (a focused field keeps taking typed text behind the dialog); `IsVisible = true`; `Superview?.SetAccessibilityFocus(keepButton)`. The safe button comes first.
+- Close: exactly one return, `editor.IsFocused = true` when it came from the field, else `Superview?.SetAccessibilityFocus(trigger)`.
+- Escape: `.OnKeyDown` on the root. WPF window with unsaved text: in `Closing` set `e.Cancel = true` and open the dialog; "Discard" sets a confirmed flag and calls `Close()`.
+
 ### `IsParentIndependent`
 
 Set on a child whose size changes at runtime (status labels, send bar, chat entry) so its remeasure does not propagate up and force the parent to remeasure. Needs an explicit size on the child; unnecessary when the parent has Fill or an explicit size.
