@@ -1629,6 +1629,14 @@ back. `cx.set_accessibility_focus(control)` moves the keyboard and screen-reader
 from app code, for a custom menu that moves its own highlight; a control not drawn yet gets it once
 it is.
 
+Remove a row and undo it: in the handler that removes the row, send the focus to Undo with
+`cx.set_accessibility_focus(undo)`; otherwise it lands on the next row's button and a second Enter
+removes that row too. On undo, bring the restored row into view first, then focus it: after
+`cx.items_inserted(list, i, 1)` and `cx.items_reset(list)` call
+`cx.scroll_to_index(scroll, i, RelativePositionType::Center, 0.)`, keep the row's ID in the state, let
+`bind` call `cx.set_accessibility_focus(button)` for that ID, and clear the ID in
+`cx.postpone_before_draw(..)`. Find rows by ID, never by the index a button was created with.
+
 Dialogs: `.accessibility_modal(true)` on the control that is a dialog (the shell's popups and modals
 have it already). While it is drawn on top, screen readers get only the dialog (role dialog unless
 you set one, named by its `accessibility_label`), Tab goes round inside it, the keyboard goes to its
