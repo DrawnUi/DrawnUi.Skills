@@ -1004,7 +1004,7 @@ World3D adaptive resolution (add3d-alpha, matching bridge export `dui_world_adap
 
 ### World3D sample count
 
-Edge smoothing defaults of SkiaWorld3D: `Msaa` on, `Smaa` off (`bool?`, null means off). Both can be on together.
+Edge smoothing defaults of SkiaWorld3D: `Msaa` on, `Smaa` off (`bool?`, null means off). Use one kind of edge smoothing at a time: **with MSAA on, keep SMAA off**. SMAA over an MSAA picture softens it and costs a full-screen pass. `Msaa` is on by default, so choosing SMAA means setting both: `view.Msaa = false; view.Smaa = true;` (`world.msaa = false; world.smaa = true;` in Rust). In a settings panel, let turning one on turn the other off. A preset set that works: phones and light desktop presets SMAA, strong desktop presets MSAA 2x or 4x.
 
 Sharpening of the finished World3D picture (local development, in no release yet): `world.sharpen = 0.5` in Rust, `Sharpen = 0.5f` on `SkiaWorld3D` or `World3DGl`. 0 (default) is off, 1 the most. For a world drawn below the screen's resolution, which looks soft once scaled up. It is the last pass, after post-processing and SMAA, so smoothed edges stay smooth; it is contrast adaptive without halos and leaves what depth of field blurs. Use it with SMAA or MSAA on: without smoothing it keeps hard steps hard. Set it before the shaders warm up; a slider may change the amount freely afterwards.
 
