@@ -904,15 +904,21 @@ Skia's own 256 MB; -1: the default); every GPU platform applies it at its next f
 
 ## Cache plan: before any screen, panel or overlay
 
-Decide for every subtree whether it is cached, and why, before writing it. Nothing does it for you:
-layouts, `SkiaScroll`, `SkiaButton` and `SkiaImage` have no cache of their own, and `SkiaScroll` has no
-`AutoCache` in Rust.
+Decide for every subtree whether it is cached, and why, before writing it. Layouts, `SkiaButton` and
+`SkiaImage` have no cache of their own. `SkiaScroll` and `SkiaDrawer` manage theirs with `auto_cache`
+(on by default, from the next drawnui release): a resting scroll draws with `Operations`, a picture of
+what shows in its viewport, and with its own `use_cache` while it scrolls; a drawer draws with
+`Operations` while it slides and with its `use_cache` at rest. `auto_cache(false)` gives the control
+its `use_cache` at all times.
 
 | What it is | Cache |
 |---|---|
 | Panel, toolbar, button row or icon over a live surface (3D, camera, video, game) | `Image` on it |
 | Rows of a scrolled settings list | `Image` on each row, `ImageComposite` on a group of rows that change one at a time |
-| The scroll and the panel shape around it | `CacheType::None` (a `SkiaShape` starts with `Operations`, made again on every scroll) |
+| The scroll | `auto_cache` on (the default): a picture at rest, its `use_cache` (`None`) while it scrolls, with `Image` rows |
+| The panel shape around a scroll | `CacheType::None` (a `SkiaShape` starts with `Operations`, made again on every scroll) |
+| A scroll that code moves every frame through its offset | `auto_cache(false)`, or move it with `Cx::scroll_by`, which counts as scrolling |
+| A scroll whose content holds a `SkiaBackdrop` (glass) outside an `Image`-cached parent | `auto_cache(false)`: recorded into the scroll's picture, the glass freezes |
 | An invisible control under your own drawing (a transparent `SkiaSlider`) | `CacheType::None` (a slider starts with a double-buffered bitmap) |
 | What changes every frame (speed, needle, FPS) | no cache, kept outside cached parents |
 
