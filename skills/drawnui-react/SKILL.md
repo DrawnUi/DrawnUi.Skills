@@ -224,6 +224,12 @@ createRoot(document.getElementById("root")!).render(
   Changes under a hidden parent ask for no frame, its animators pause and go on when it shows again.
 - Web cache defaults: `SkiaLottie` uses `Operations`, `SkiaGif` no cache (the .NET `ImageDoubleBuffered` needs a
   background thread the browser does not have); set `UseCache` to override.
+- `AutoCache` (next release, on by default on `SkiaScroll` and `SkiaDrawer`, as in C#): a resting scroll draws its
+  viewport from one picture (`Operations`) and uses its own `UseCache` while it moves (fling, pan, `ScrollBy`); a
+  drawer moves one picture of itself while it slides and uses its own `UseCache` at rest. Rows that change, images
+  that arrive and items added show at once. `AutoCache={false}` keeps the control on its `UseCache` at all times: set
+  it on a scroll whose content holds a `SkiaBackdrop` that is not inside an Image-cached parent together with what
+  lies behind it, and on a scroll that code moves every frame through its offset.
 - `Opacity` below 1 is drawn into the control's own paints where nothing in it can overlap: a label with text alone, a
   shape with a fill alone, any control with `UseCache="Image"` (its cached image is drawn translucent). Those cost no
   offscreen pass. Other translucent controls (with children, a stroke, shadows or effects) draw through an offscreen
