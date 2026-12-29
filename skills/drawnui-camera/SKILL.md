@@ -130,6 +130,8 @@ Auto backgrounding/resuming is built in - no extra code needed.
 ## Permissions
 
 ### Setup flags
+`NeedPermissions` is nested in `SkiaCamera`: outside a camera subclass write `SkiaCamera.NeedPermissions.Camera`.
+
 ```csharp
 camera.NeedPermissionsSet = NeedPermissions.Camera
     | NeedPermissions.Gallery
@@ -154,11 +156,11 @@ bool alreadyGranted = await SkiaCamera.RequestPermissionsGrantedAsync(
 ```xml
 <uses-permission android:name="android.permission.CAMERA" />
 <uses-permission android:name="android.permission.RECORD_AUDIO" />
-<uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
 <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 ```
+
+Saving your own photos and clips needs no `READ_MEDIA_*` permission: `NeedPermissions.Gallery` is granted by itself on Android 13 and newer, asks for read access on Android 10 to 12 and for write access on Android 9 and older. Declare `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` only when the app reads media made by other apps.
 
 For `OpenFileInGallery` on Android, FileProvider config required in `AndroidManifest.xml` - see README.
 
