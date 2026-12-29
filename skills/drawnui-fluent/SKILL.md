@@ -595,6 +595,8 @@ new SkiaBackdrop()
 Place inside a `SkiaShape` child to clip the blur to rounded corners.
 `SkiaBackdrop` is in the shared engine (`src/Shared/DrawnUi/Draw/SkiaBackdrop.cs`), so it exists on every head.
 
+Caches around it are yours to set: `UseCache = SkiaCacheType.None` on the shape that holds it, `AutoCache = false` on a `SkiaScroll` that has it in its content (or put backdrop and background into one parent with `UseCache = SkiaCacheType.Image`). Rules: `drawnui` skill, Shader Effects.
+
 **Frosted caption over a photo** (measured headless on DrawnUi 1.11.0.14):
 - Order: photo, then the panel (a rounded, clipped `SkiaShape`) holding the backdrop first and the labels after it.
 - Caches: `UseCache = None` on the panel. On the card around the photo set `None` when the content behind moves, or `Image` when it stands still: then the glass is not painted again while the card scrolls, and it still follows a new photo or caption. The default cache of `SkiaShape` (Operations) freezes the glass, and an `Image` cache on the panel removes the blur.

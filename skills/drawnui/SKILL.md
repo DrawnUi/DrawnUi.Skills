@@ -576,6 +576,12 @@ Conditional: `AutoCache` on `SkiaScroll`/`SkiaDrawer` sets THEIR OWN `UseCache =
 
 ## Shader Effects (SkiaShaderEffect / SkiaBackdrop)
 
+**`SkiaBackdrop` and caches: the app sets them, the library never changes them.** The backdrop copies what is behind it each time it is drawn, so nothing above it may replay a recorded picture:
+- the `SkiaShape` that holds it: `UseCache = None` (a shape caches as `Operations` by default);
+- a `SkiaScroll` or `SkiaDrawer` with the backdrop in its content: `AutoCache = false` (a resting scroll and a sliding drawer draw themselves from a picture);
+- backdrop and its background together inside one parent with `UseCache = Image`: works in any scroll, the backdrop copies that parent's own surface;
+- backdrop above the scroll, as its sibling (a glass bar over a list): the scroll keeps `AutoCache` on.
+
 Load the `drawnui-shaders` skill (`docs/skills/drawnui-shaders/SKILL.md`, https://drawnui.net/skills/drawnui-shaders/SKILL.md) before writing, porting or debugging any shader: a shader in `VisualEffects` (`ShaderCode` / `ShaderSource`), the standard uniforms every shader must declare, custom uniforms, sampling the picture in pixels, porting GLSL / Shadertoy / CodePen code to SkSL, the same look on preview and full photo, backdrop / glass, `SkiaShaderCarousel` transitions, performance, and checking a shader without a device.
 
 ## Visual Structure
