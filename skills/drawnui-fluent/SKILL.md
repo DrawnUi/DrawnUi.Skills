@@ -679,6 +679,27 @@ Last child of the page's root `SkiaLayer`: a full-size `SkiaLayer` (`IsVisible =
 - Close: exactly one return, `editor.IsFocused = true` when it came from the field, else `Superview?.SetAccessibilityFocus(trigger)`.
 - Escape: `.OnKeyDown` on the root. WPF window with unsaved text: in `Closing` set `e.Cancel = true` and open the dialog; "Discard" sets a confirmed flag and calls `Close()`.
 
+### Form with several errors in a scroll
+
+`editor.IsFocused = true` gives a field the text input and leaves the scroll where it is. Bring the field into view yourself, once the new error line has its height:
+
+```csharp
+Fields[first].IsFocused = true;
+PostDrawAction(() => SkiaScroll.EnsureVisible(Groups[first]));
+```
+
+- `Groups[i]` = a `SkiaStack` with the field's name label, editor and error label, so all three come into view.
+- `PostDrawAction` (on every `SkiaControl`) asks for a frame itself and runs after it, also on a page at rest.
+- Errors show after the first Send; from then on `.OnTextChanged` checks a field again while its error is visible.
+- Screen reader: `AccessibilityHint` of the editor = its error text, `null` when right. One live status label that names the first problem ("Enter passport"): the same text twice raises one event only.
+
+### One drawn control in an existing WPF form
+
+- `DrawnUiElement` needs a size from WPF: a `*` row, a fixed row or `Height`. An `Auto` row gives it height 0.
+- Drawn part in its own file as a control with properties (native to drawn) and events (drawn to native). The window's file imports only `DrawnUi.Wpf`: `Grid`, `GridLength`, `Thickness`, `Point` exist in both worlds.
+- `.OnTapped` arrives on the UI thread, so its handler may set native controls. `CommandTapped` runs on a worker thread.
+- Closing the window disposes the element. Removed for good while the window stays open: call `Dispose()`.
+
 ### `IsParentIndependent`
 
 Set on a child whose size changes at runtime (status labels, send bar, chat entry) so its remeasure does not propagate up and force the parent to remeasure. Needs an explicit size on the child; unnecessary when the parent has Fill or an explicit size.
