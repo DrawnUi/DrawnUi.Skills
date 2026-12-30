@@ -1083,6 +1083,22 @@ Measured on a mid-range phone (Mali-G57) in a full racing scene. Take them in th
 
 Triangles matter less than pixels: about a quarter of a million fewer gave only 5 % more frames.
 
+**More that pays off**
+
+- **Far meshes by size on screen**, one setting in points for all objects, windows and devices: `distance = size * window height in points / (2 * tan(field_of_view / 2) * points)`, then `set_distant_lod(distance * 0.85, distance, mesh, material)`. 40 points suit a phone, 20 a computer.
+- **Resolution target = the frame rate you promise.** Automatic resolution stops lowering the picture once its target is met, so a 60 FPS game needs a 60 FPS target.
+- **Few real lights:** each is weighed on every lit pixel. Real lights for the player and the nearest objects, `add_glow` for the rest.
+- **Environment picture with ground** in its lower half, so surfaces facing down get ground light.
+- **Exposure and color look act on the whole picture.** Change them at a tunnel or a door only where no wall of the place you leave is in view, spread over some tens of metres.
+- **Car paint that holds in every weather:** metalness 0.4, roughness 0.5, clearcoat 0.9 with roughness 0.1, on the standard material.
+
+**Measuring**
+
+- Same run, same weather, resolution held fixed, at least three runs in turn. Automatic resolution answers a heavier scene with a softer picture at the same FPS.
+- Try a small and a large window. Equal FPS means resolution is not the limit: look at passes, draw calls and CPU work.
+- Keep the game window visible with the screensaver off and no builds running: Windows slows a covered window down.
+- Android landscape: `adb shell dumpsys SurfaceFlinger` shows `DEVICE` for a layer the display hardware puts on screen itself, `CLIENT` when the GPU composes it once more.
+
 **Phone browsers**
 
 - Keep every texture at 4096 pixels a side or less, long strips along a road or river included: this is the limit of Chrome on many phones, and a larger picture is refused, which leaves the surface dark. Installed Vulkan apps take 8192, so look at the scene in the phone's browser too. The page can read the limit with `gl.getParameter(gl.MAX_TEXTURE_SIZE)`.
