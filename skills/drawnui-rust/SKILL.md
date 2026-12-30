@@ -609,6 +609,41 @@ title with a `fill_x()` divider under it is as wide as the title. A child that f
 content of its own (a divider) only adds its own size requests. Give the column a width, or make
 it fill, when it should take all the room.
 
+## Markdown text (SkiaRichLabel)
+
+For any text written in markdown (an AI answer, a chat message, a README, release notes) use
+`SkiaRichLabel::new(text)`, not a `SkiaLabel`: markdown is on by default (`markdown_enabled(false)`
+shows the text as it is). It draws headings, bold, italic, strikethrough, inline and fenced code,
+bullet and numbered lists and links, and takes every `SkiaLabel` property (`max_lines`,
+`paragraph_spacing`, `accessibility_text_selectable`...).
+
+```rust
+SkiaRichLabel::new(answer)
+    .font_size(14)
+    .text_color(theme.text)
+    .paragraph_spacing(0.45) // blocks follow each other with one line break
+    // The defaults suit a dark page: set them from the theme.
+    .heading_text_color(theme.text)
+    .code_text_color(theme.text)
+    .code_background_color(theme.code)
+    .code_block_background_color(theme.code)
+    .link_color(theme.accent)
+    .on_link_tapped(|_me, _app: &mut App, _cx, url| {
+        // Text from outside: open web addresses only.
+        if url.starts_with("https://") || url.starts_with("http://") {
+            open_url(url); // your app's own function
+        }
+    })
+```
+
+Prepare text your app did not write, outside code spans and fences:
+- A backslash hides itself before any character: double it in Windows paths (`C:\\Users`).
+- `_` marks italics inside words too: write `my\_file\_name`.
+- Every numbered list counts from 1, and a blank line starts a new list: `2\. Second` keeps the number.
+
+Long text goes in a `SkiaScroll` with a `maximum_height_request`. For a short preview, take the first
+words without the marks and show them in a plain `SkiaLabel` with `max_lines(2)`.
+
 ## A label beside a button in a row
 
 In a `SkiaRow`, a label with no `fill_x()` is as wide as its text: a long one runs past the row's
