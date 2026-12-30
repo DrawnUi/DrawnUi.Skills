@@ -965,6 +965,47 @@ its `use_cache` at all times.
 - Prove it with a headless test: open the panel, scroll down and up, note `h.cache_records(id)` of
   each cached section, scroll again and assert that no count moved.
 
+**Group before you cache.** Caching is decided per subtree, not per control. Scattered siblings
+over a live surface are walked and drawn one by one every frame, even when each one has its own
+cache. Put them in one container (`SkiaLayout` for overlays, a stack or row where the arrangement
+needs it) and cache that container: the live surface then pays one blit per frame. Under a cached
+container the children usually need no cache of their own.
+
+**Pick the type by the group's size and how often it changes:**
+- small or medium group that changes on state changes: `Image` (on the GPU in Rust);
+- large or near full-screen group: `Operations` (draw commands, no big texture);
+- group whose children change independently of each other (a HUD with separate readouts, a long
+  hand-built list where one card changes on hover or selection): `ImageComposite`, which records
+  only the changed child again;
+- a child that repaints every frame does not belong in the group: make it a sibling with no cache,
+  so it never makes the whole group record again.
+
+**Move or fade the cached control itself, not a child.** Rotation, scale, translation and opacity
+on a cached control are applied when its cache is drawn: nothing is recorded again. The same
+change on a child records the cached parent again every frame it animates. Measured headless
+(Operations, Image and ImageComposite alike): a rotating child recorded its parent 9 times in 10
+frames, the parent's own rotation and opacity 0 times.
+
+**Every-frame redraws come from two places; only one is fixed by a cache.** When the parent surface
+repaints every frame (3D, camera, video, a game) and the subtree is stable, a cache saves the whole
+subtree each frame, even for a small overlay. When the subtree's own look changes every frame, a
+cache is recorded again every frame and only adds work: leave it uncached.
+
+**Default cache of each control** (what you get without `use_cache`):
+
+| Default | Controls |
+|---|---|
+| `Operations` | `SkiaLabel`, `SkiaRichLabel`, `SkiaShape`, `SkiaSvg`, `SkiaEditor`, `SkiaScrollBar`, `SkiaSpriteSet` |
+| `ImageDoubleBuffered` | `SkiaSlider`, `SkiaProgress` (its built-in look); `SkiaLottie` and `SkiaGif` on the desktop and phones |
+| `Image` | `SkiaRadioButton` (its built-in look), `SkiaShaderCarousel` |
+| `GPU` | the sprites a `SkiaSpriteSet` makes with `define` |
+| `None` | layouts, `SkiaButton`, `SkiaImage`, `SkiaCarousel`, `SkiaBackdrop`; in the browser `SkiaGif` (and `SkiaLottie` is `Operations` there) |
+| managed by `auto_cache` | `SkiaScroll`, `SkiaDrawer` (see above) |
+
+A `SkiaShape` used as a panel or card around other controls records all of them in its picture:
+leave it so when the panel is stable, set `CacheType::None` when what is inside it changes often
+(a scroll, a live readout).
+
 ## Cache types
 
 `use_cache`: `Operations`, `OperationsFull` (records the canvas clip, for a control that paints
