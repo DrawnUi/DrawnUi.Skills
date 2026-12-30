@@ -27,6 +27,7 @@ For AI/ML:
 - `frame.DisplayRotation` tells how the current preview is rotated relative to portrait.
 - On Apple/Android GPU helper paths, crop + final rotation + scale are applied before the final byte-buffer readback.
 - `frame.TryGetRgba(...)` must be called synchronously inside the raw-frame callback.
+- On Android the raw-frame callback can come from two threads at the start of a recording: the canvas (camera preview) and the recorder. Guard your output buffer: a lock, a `SemaphoreSlim` that skips a frame, or a buffer per thread.
 
 ---
 
