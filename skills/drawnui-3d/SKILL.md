@@ -1072,6 +1072,8 @@ view.SpecializedShaders = true;                             // world.specialized
 
 Measured on a mid-range phone (Mali-G57) in a full racing scene. Take them in this order, one at a time, and measure the same drive before and after.
 
+0. **Polygon budgets and pictures come first, while the art is made.** Count triangles over all passes: main picture, shadow map, mirrors. Give each object a budget by its size on screen and lighter versions for far, mirror and shadow (a car: 30,000 on phones, 3,000 far away; a tree: 900 near, two crossed pictures far). Use pictures for sky, clouds, smoke and dust (`ParticleSheet3D`), far trees and houses, lamp glow and contact shadows. The steps below tune what is left.
+
 1. **Pixels first.** Cost follows the 3D picture's size, so use automatic resolution with a floor you accept (40 to 50 %) and a goal of 38 FPS. 35 % instead of 50 % drew about 1.6x the frames. The HUD stays sharp at any 3D size.
 2. **Then the surface shader.** Give far and plain surfaces a material that reads fewer pictures (`far_material`), and set `alpha_cutoff` only on real cutouts such as leaves and fences: every other surface then lets the phone skip covered pixels, about 20 % more frames.
 3. **Draw only what counts.** Cut land, road and walls into stretches (`add_stretches`), switch to far meshes by size on screen, and merge small roadside things into one mesh per stretch.
@@ -1081,7 +1083,7 @@ Measured on a mid-range phone (Mali-G57) in a full racing scene. Take them in th
 7. **Cache the UI over the scene.** The scene repaints every frame, and everything drawn over it with it. Give each panel section, button row and icon an `Image` cache (`UseCache = SkiaCacheType.GPU` in C#), leave only live gauges uncached. See "Cache plan" in `drawnui-rust` and the caching rules in `drawnui`.
 8. **Paint skies from a picture** (a 4096 px wide panorama), drawn late and just before the far plane, so covered sky costs nothing.
 
-Triangles matter less than pixels: about a quarter of a million fewer gave only 5 % more frames.
+Inside its polygon budget (this scene: 0.6 to 0.8 million triangles a frame) pixels decide: a quarter of a million triangles fewer then gave 5 % more frames.
 
 **More that pays off**
 
