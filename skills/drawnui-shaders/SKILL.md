@@ -237,7 +237,7 @@ warmup.Dispose();
 A single-file console compiles and renders a shader with SkiaSharp in seconds:
 
 ```csharp
-#:package SkiaSharp@4.148.0
+#:package SkiaSharp@4.159.0
 using SkiaSharp;
 var effect = SKRuntimeEffect.CreateShader(File.ReadAllText(args[0]), out var error)
              ?? throw new Exception(error);   // the error names the line

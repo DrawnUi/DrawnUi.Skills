@@ -2,10 +2,10 @@
 
 ## Prerequisites
 
-- `Microsoft.Maui.Controls` 10.0.80 or newer on .NET 10, 11.0.10 or newer on .NET 11. Projects made
+- `Microsoft.Maui.Controls` 10.0.110 or newer on .NET 10, 11.0.10 or newer on .NET 11. Projects made
   with `dotnet new maui` reference it as `Version="$(MauiVersion)"`, which is the SDK's own MAUI
   version (11.0.0 on SDK 11.0.100) and fails restore with NU1605 "package downgrade". Pin it:
-  `dotnet add package Microsoft.Maui.Controls --version 11.0.10` (on .NET 10: `--version 10.0.80`).
+  `dotnet add package Microsoft.Maui.Controls --version 11.0.10` (on .NET 10: `--version 10.0.110`).
 
 ## 1. Package and startup
 

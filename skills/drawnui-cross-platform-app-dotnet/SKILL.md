@@ -36,7 +36,7 @@ folder or project that every head compiles.
 - **.NET SDK**: `dotnet --list-sdks`. The templates target .NET 11 (SDK 11.0.100 or newer,
   https://dotnet.microsoft.com/download). DrawnUI also supports .NET 10: on a machine with SDK 10
   only, change every `net11.0` in the `.csproj` to `net10.0`, and for MAUI take
-  `Microsoft.Maui.Controls` 10.0.80 or newer; for Blazor / WebAssembly the `Microsoft.AspNetCore.*`
+  `Microsoft.Maui.Controls` 10.0.110 or newer; for Blazor / WebAssembly the `Microsoft.AspNetCore.*`
   packages 10.0.x.
 - **Workloads**: `dotnet workload list`.
   - MAUI needs `maui` (or the per-platform `maui-android`, `maui-ios`, `maui-maccatalyst`,
