@@ -79,7 +79,7 @@ builds a first screen with hover effects and screen-reader names, ships an app i
 
 | Skill | For |
 |---|---|
-| `drawnui-3d` | 3D models and scenes inside a DrawnUI screen |
+| `drawnui-3d` | 3D models, scenes and full 3D worlds inside a DrawnUI screen |
 | `drawnui-shaders` | SkSL shaders, GLSL and Shadertoy ports |
 | `drawnui-game` | games on DrawnUI for .NET |
 | `drawnui-camera` | camera apps: preview, photos, video, live effects |
