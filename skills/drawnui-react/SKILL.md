@@ -5,7 +5,7 @@ description: "Build web UIs with DrawnUi.React (npm `drawnui-react`) — the Dra
 
 # DrawnUi.React
 
-Works with: DrawnUi.React 1.5.0 (npm `drawnui-react`).
+Works with: DrawnUi.React 1.9.0 (npm `drawnui-react`).
 
 Same API as DrawnUi.Net: same control names, PascalCase property names, same measure / arrange / paint
 contract, same defaults. Everything the `drawnui` skill (https://drawnui.net/skills/drawnui/SKILL.md) teaches
@@ -224,7 +224,7 @@ createRoot(document.getElementById("root")!).render(
   Changes under a hidden parent ask for no frame, its animators pause and go on when it shows again.
 - Web cache defaults: `SkiaLottie` uses `Operations`, `SkiaGif` no cache (the .NET `ImageDoubleBuffered` needs a
   background thread the browser does not have); set `UseCache` to override.
-- `AutoCache` (next release, on by default on `SkiaScroll` and `SkiaDrawer`, as in C#): a resting scroll draws its
+- `AutoCache` (on by default on `SkiaScroll` and `SkiaDrawer`, as in C#): a resting scroll draws its
   viewport from one picture (`Operations`) and uses its own `UseCache` while it moves (fling, pan, `ScrollBy`); a
   drawer moves one picture of itself while it slides and uses its own `UseCache` at rest. Rows that change, images
   that arrive and items added show at once. `AutoCache={false}` keeps the control on its `UseCache` at all times: set
@@ -353,6 +353,8 @@ createRoot(document.getElementById("root")!).render(
   (Enter on a focused control, a key handler such as Alt+F); Tab stays inside it while it is open; when it closes
   with the keyboard in it, the keyboard goes back to the control it opened from. A popup opened with the mouse leaves
   the keyboard where it is.
+- Submenu: pass `{ Beside: true }` in the options and the line it belongs to as anchor. It opens to the right of that
+  line, on the left without room there, and the first menu stays open.
 - Desktop menu bar (a row of titles, `Aria.RoleMenuBar`, each opening its menu below it with `OpenPopupWindow(canvas,
   menu, title)`; menus `Aria.RoleMenu`, items `Aria.RoleMenuItem`), the behavior desktop users expect:
   - Mouse: a click opens a menu; while one is open, the mouse over another title opens that one.
