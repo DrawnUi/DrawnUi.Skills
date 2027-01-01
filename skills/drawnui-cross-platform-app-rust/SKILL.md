@@ -566,11 +566,9 @@ mod reminders {
             eprintln!("reminder not shown: {e}");
         }
         #[cfg(target_os = "emscripten")]
-        js(&format!(
-            "if (window.Notification && Notification.permission === 'granted') new Notification({}, {{ body: {} }});",
-            serde_json::to_string(title).unwrap_or_default(),
-            serde_json::to_string(body).unwrap_or_default()
-        ));
+        if let (Ok(title), Ok(body)) = (std::ffi::CString::new(title), std::ffi::CString::new(body)) {
+            unsafe { crate::web::app_notify(title.as_ptr(), body.as_ptr()) }
+        }
         #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "emscripten")))]
         let _ = (title, body);
     }
@@ -578,17 +576,7 @@ mod reminders {
     /// Browser: asks once for permission. Call it from a tap: browsers ignore it otherwise.
     pub fn ask_permission() {
         #[cfg(target_os = "emscripten")]
-        js("if (window.Notification && Notification.permission === 'default') Notification.requestPermission();");
-    }
-
-    #[cfg(target_os = "emscripten")]
-    fn js(code: &str) {
-        unsafe extern "C" {
-            fn emscripten_run_script(script: *const std::ffi::c_char);
-        }
-        if let Ok(code) = std::ffi::CString::new(code) {
-            unsafe { emscripten_run_script(code.as_ptr()) }
-        }
+        unsafe { crate::web::app_ask_notify() }
     }
 }
 
@@ -623,16 +611,16 @@ fn reminder_tick(app: &mut App, cx: &mut Cx<'_>) {
 fn local_now() -> chrono::NaiveDateTime {
     #[cfg(target_os = "emscripten")]
     {
-        unsafe extern "C" {
-            fn emscripten_run_script_int(script: *const std::ffi::c_char) -> i32;
-        }
-        let behind = unsafe { emscripten_run_script_int(c"new Date().getTimezoneOffset()".as_ptr()) };
+        let behind = unsafe { crate::web::app_minutes_behind_utc() };
         chrono::Utc::now().naive_utc() - chrono::Duration::minutes(behind as i64)
     }
     #[cfg(not(target_os = "emscripten"))]
     chrono::Local::now().naive_local()
 }
 ```
+
+`crate::web` and the three page calls (`app_notify`, `app_ask_notify`, `app_minutes_behind_utc`):
+section 8, "Page calls in the browser".
 
 On Windows an app without an installer shortcut shows its notifications under "Windows
 PowerShell" (notify-rust's default app id); an installed app sets its own with `.app_id(..)`.
@@ -932,27 +920,131 @@ fn write(text: &str) {
 }
 
 #[cfg(target_os = "emscripten")]
-unsafe extern "C" {
-    fn emscripten_run_script(script: *const std::ffi::c_char);
-    fn emscripten_run_script_string(script: *const std::ffi::c_char) -> *const std::ffi::c_char;
-}
-
-#[cfg(target_os = "emscripten")]
 fn read() -> Option<String> {
-    let js = std::ffi::CString::new(format!("(() => {{ try {{ return localStorage.getItem('{NAME}') || ''; }} catch (e) {{ return ''; }} }})()")).ok()?;
-    let out = unsafe { std::ffi::CStr::from_ptr(emscripten_run_script_string(js.as_ptr())) };
-    let text = out.to_string_lossy().into_owned();
+    let key = std::ffi::CString::new(NAME).ok()?;
+    let mut buf = vec![0u8; 64 * 1024];
+    // SAFETY: a NUL-terminated key; the call writes at most `buf.len()` bytes.
+    let mut len = unsafe { crate::web::app_load(key.as_ptr(), buf.as_mut_ptr(), buf.len() as i32) }.max(0) as usize;
+    if len >= buf.len() {
+        // Longer than the first buffer: once more with room for all of it.
+        buf = vec![0u8; len + 1];
+        len = unsafe { crate::web::app_load(key.as_ptr(), buf.as_mut_ptr(), buf.len() as i32) }.max(0) as usize;
+    }
+    let text = String::from_utf8_lossy(&buf[..len.min(buf.len() - 1)]).into_owned();
     (!text.is_empty()).then_some(text)
 }
 
 #[cfg(target_os = "emscripten")]
 fn write(text: &str) {
-    // A JSON string is a valid JavaScript string literal.
-    let literal = serde_json::to_string(text).unwrap_or_default();
-    let js = format!("try {{ localStorage.setItem('{NAME}', {literal}); }} catch (e) {{}}");
-    if let Ok(js) = std::ffi::CString::new(js) {
-        unsafe { emscripten_run_script(js.as_ptr()) }
+    if let (Ok(key), Ok(text)) = (std::ffi::CString::new(NAME), std::ffi::CString::new(text)) {
+        unsafe { crate::web::app_save(key.as_ptr(), text.as_ptr()) }
     }
+}
+```
+
+### Page calls in the browser
+
+The app's own calls into the page (storage, notifications, the time zone) are EM_JS functions in a
+small C file: emcc compiles them into the app's JavaScript glue, so nothing is evaluated at run
+time and the app works under a strict content security policy
+(`script-src 'self' 'wasm-unsafe-eval'`). Never call `emscripten_run_script*`: such a page refuses
+it and the app stops. Each EM_JS function is reached through a plain C function, the one Rust calls.
+
+`src/web.c`:
+
+```c
+// The app's calls into the page (browser build). EM_JS: compiled into the glue, no eval.
+#include <emscripten/em_js.h>
+
+// Saved text of `key` into `buf` (NUL-terminated, cut at `cap`); its full length in bytes, 0 when none.
+EM_JS(int, app_js_load, (const char* key, char* buf, int cap), {
+  var v = "";
+  try { v = localStorage.getItem(UTF8ToString(key)) || ""; } catch (e) {}
+  var bytes = new TextEncoder().encode(v), n = Math.min(bytes.length, cap - 1);
+  HEAPU8.set(bytes.subarray(0, n), buf);
+  HEAPU8[buf + n] = 0;
+  return bytes.length;
+});
+
+EM_JS(void, app_js_save, (const char* key, const char* text), {
+  try { localStorage.setItem(UTF8ToString(key), UTF8ToString(text)); } catch (e) {}
+});
+
+EM_JS(void, app_js_notify, (const char* title, const char* body), {
+  if (window.Notification && Notification.permission === "granted") new Notification(UTF8ToString(title), { body: UTF8ToString(body) });
+});
+
+EM_JS(void, app_js_ask_notify, (void), {
+  if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+});
+
+EM_JS(int, app_js_minutes_behind_utc, (void), { return new Date().getTimezoneOffset(); });
+
+int app_load(const char* key, char* buf, int cap) { return app_js_load(key, buf, cap); }
+void app_save(const char* key, const char* text) { app_js_save(key, text); }
+void app_notify(const char* title, const char* body) { app_js_notify(title, body); }
+void app_ask_notify(void) { app_js_ask_notify(); }
+int app_minutes_behind_utc(void) { return app_js_minutes_behind_utc(); }
+```
+
+Keep only the functions the app uses. Strings go in as pointers (`UTF8ToString`); text comes back
+through a buffer Rust passes (`TextEncoder` + `HEAPU8.set`). Use `""` for an empty string in the
+JavaScript: clang warns on `''`.
+
+In `src/lib.rs`:
+
+```rust
+#[cfg(target_os = "emscripten")]
+mod web {
+    use std::ffi::c_char;
+    unsafe extern "C" {
+        pub fn app_load(key: *const c_char, buf: *mut u8, cap: i32) -> i32;
+        pub fn app_save(key: *const c_char, text: *const c_char);
+        pub fn app_notify(title: *const c_char, body: *const c_char);
+        pub fn app_ask_notify();
+        pub fn app_minutes_behind_utc() -> i32;
+    }
+}
+```
+
+`Cargo.toml`:
+
+```toml
+[build-dependencies]
+cc = "1.2"
+```
+
+`build.rs`: compile the file in the browser build, first thing in `main` (the template's
+`build.rs` returns early for emscripten: put this above that return):
+
+```rust
+if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("emscripten") {
+    compile_web();
+    return;
+}
+```
+
+```rust
+/// Compiles `src/web.c` with emcc. emsdk 6 on Windows ships emcc.exe / emar.exe only (cc-rs looks
+/// for .bat files there): the tool on PATH, unless the build names its own.
+fn compile_web() {
+    println!("cargo:rerun-if-changed=src/web.c");
+    let mut build = cc::Build::new();
+    let tool = |name: &str| {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        std::env::split_paths(&path).find_map(|dir| ["exe", "bat", ""].iter().map(|e| dir.join(name).with_extension(e)).find(|p| p.is_file()))
+    };
+    if std::env::var_os("CC_wasm32_unknown_emscripten").is_none() && std::env::var_os("CC").is_none() {
+        if let Some(emcc) = tool("emcc") {
+            build.compiler(emcc);
+        }
+    }
+    if std::env::var_os("AR_wasm32_unknown_emscripten").is_none() && std::env::var_os("AR").is_none() {
+        if let Some(emar) = tool("emar") {
+            build.archiver(emar);
+        }
+    }
+    build.file("src/web.c").compile("app_web");
 }
 ```
 
