@@ -114,6 +114,12 @@ createRoot(document.getElementById("root")!).render(
   icon with text, needs `VerticalOptions="Center"` on each child, or the smaller one sits high.
 - Code-behind controls: `new MySprite()` then `host.AddSubView(x)` in `useEffect`, and on cleanup
   `host.RemoveSubView(x); x.Dispose()`. JSX children are disposed by the renderer when they unmount.
+- An effect that uses the ref of a drawn control belongs in a component INSIDE `<Canvas>`: the canvas mounts its content
+  after the page's own effects ran, so in a component that renders the `<Canvas>` that ref is still null. Give the canvas
+  one content component that owns the refs, the state and the effects; share a value with a `Canvas` prop such as
+  `WasDrawn` through a ref passed down.
+- Per-frame work of a scene driven by React state: keep the newest state in a ref (`current.current = state` in an
+  effect) and read it in `WasDrawn`; buttons change state, frames never re-render.
 - Games: subclass `DrawnGame` (engine class, DrawnUi.Gaming API): build sprites in the constructor, `StartLoop()`
   (it waits for attach), override `GameLoop(deltaSeconds)` and `OnKeyDown` / `OnKeyUp` (DOM `event.code` names), move
   cached sprites with `Left` / `Top`. Pause on `document.hidden` and `Resume()` on return, else the first frame back
