@@ -5,7 +5,7 @@ description: Building apps with DrawnUI for Rust (the `drawnui` crate, Skia via 
 
 # DrawnUI for Rust: building an app
 
-Works with: DrawnUI for Rust 1.8.8 (crate `drawnui`).
+Works with: DrawnUI for Rust 1.8.19 (crate `drawnui`).
 
 Load `drawnui` too for engine semantics (layouts, caching, gestures): the Rust engine keeps the
 same public contract as DrawnUI for .NET and React. Porting an existing DrawnUI .NET app or control
@@ -1255,6 +1255,8 @@ SkiaButton::new("Fruit").assign(&mut app.fruit).on_tapped(|_me, app: &mut App, c
 - The anchor is a point (canvas points, e.g. `menu.location`), a `Rect`, or a control (a handle or a
   `ControlId`). A point opens the popup with its top-left corner there. A rect or a control opens it
   below, left edges together. Where the screen ends, it opens on the other side.
+- Submenu: `PopupWindowOptions { beside: true, ..Default::default() }` with the line it belongs to as anchor opens it
+  to the right of that line, on the left without room there. The first menu stays open.
 - Size: what the content measures to, or `options.size` in points. A popup taller than the screen is
   cut to the screen, and its content is measured again inside it, so a scroll in it scrolls.
 - Round corners and shadows: a popup window drawn on the GPU (the default) is opaque on Windows with
@@ -1490,11 +1492,12 @@ closures are kept, nothing runs unless a designer asks.
 
 ## 3D models (the drawnui-add3d add-on)
 
-3D lives in its own crate next to drawnui: `drawnui-add3d = "1.0"` in `[dependencies]` and
+3D lives in its own crate next to drawnui: `drawnui-add3d = "1.1"` in `[dependencies]` and
 `use drawnui_add3d::prelude::*;` (its controls, their `...Build` / `...Set` traits, shapes and looks). A
 glTF 2.0 binary (`.glb`) drawn in 3D inside any layout, from its bytes:
 `SkiaModel3D::new(include_bytes!("assets/boss.glb"))`. It draws through the
-GPU context the UI uses (WebGL2 in the browser; other platforms draw nothing yet), so give it no cache
+GPU context the UI uses (OpenGL on Windows and Linux, Metal on macOS and iOS, Vulkan or OpenGL ES on
+Android, WebGL2 in the browser), so give it no cache
 and keep it out of cached parents.
 
 ```rust
@@ -1514,8 +1517,8 @@ name: `set_node_visible` / `set_node_translation` / `set_node_rotation` (degrees
 `reset_node`, `set_material_color(name, Some(color))` (a configurator's color swatch; `None` = the file's)
 and `set_material_visible`. Names come from the file: `animations()`, `node_names()`, `material_names()`.
 A tap reports the nearest surface under the finger (`ModelHit { node, material, point }`); taps on empty
-space fall through to what is behind. Read: base color and one color texture, one light; no normal or
-metallic maps, no compressed (Draco, meshopt, KTX2) files, no morph targets, 64 bones per skin.
+space fall through to what is behind. Worlds, lights, materials
+and what is read from a glTF file: the `drawnui-3d` skill.
 
 Many objects on one 2D game field: one `SkiaScene3D` layer, not one control per monster. It draws
 every object in one pass and reads each model once:

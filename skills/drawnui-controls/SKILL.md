@@ -6,7 +6,7 @@ license: MIT
 
 # Drawn controls in existing app
 
-Works with: DrawnUI for Rust 1.8.8 (crate `drawnui`), DrawnUI for .NET 1.11.0.16 (.NET 11) and 1.10.9.20 (.NET 9 and 10), DrawnUi.React 1.9.0 (npm `drawnui-react`).
+Works with: DrawnUI for Rust 1.8.19 (crate `drawnui`), DrawnUI for .NET 1.11.0.16 (.NET 11) and 1.10.9.20 (.NET 9 and 10), DrawnUi.React 1.9.0 (npm `drawnui-react`).
 
 DrawnUI adds one canvas to the app's own layout. Inside it everything is drawn with Skia: layouts,
 text, shapes, images, shaders, animations, gestures, hover and a screen-reader tree. Around it the

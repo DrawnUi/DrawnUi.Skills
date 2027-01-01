@@ -32,7 +32,7 @@ It checks your machine, builds the app in Rust (or C# or React, if you ask for i
 
 | Engine | Versions |
 |---|---|
-| DrawnUI for Rust | `drawnui` 1.8.4, `drawnui-add3d` 1.0.1 |
+| DrawnUI for Rust | `drawnui` 1.8.19, `drawnui-add3d` 1.1.1 |
 | DrawnUI for .NET | 1.11.0.16 (.NET 11), 1.10.9.20 (.NET 9 and 10) |
 | DrawnUI for React | `drawnui-react` 1.9.0, `drawnui-react-add3d` 1.0.2 |
 
