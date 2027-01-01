@@ -499,6 +499,7 @@ EnvironmentImage.FromHdr(bytes, 1024,
 ```
 
 ```rust
+let bytes = include_bytes!("studio.hdr").to_vec();
 EnvironmentImage::from_hdr_with_panels(bytes, 1024, &[
     StudioPanel { center: [139., -17.], size: [3.5, 43.], roll: 24., feather: 1.7, radiance: [2.4, 2.7, 3.1] },
 ])

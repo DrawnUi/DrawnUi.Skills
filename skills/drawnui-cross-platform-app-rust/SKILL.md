@@ -949,6 +949,8 @@ small C file: emcc compiles them into the app's JavaScript glue, so nothing is e
 time and the app works under a strict content security policy
 (`script-src 'self' 'wasm-unsafe-eval'`). Never call `emscripten_run_script*`: such a page refuses
 it and the app stops. Each EM_JS function is reached through a plain C function, the one Rust calls.
+Add `worker-src 'self' blob:` to the policy to keep DrawnUI's image decoding in its worker; without it the host decodes on the
+page and Chromium logs the refused worker.
 
 `src/web.c`:
 
